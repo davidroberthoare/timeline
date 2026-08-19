@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Memento — Life Timeline POC</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="static/js/tailwind.config.js"></script>
+
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- vis-timeline standalone CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/vis-timeline@7.7.3/styles/vis-timeline-graph2d.min.css">
+    <script src="https://unpkg.com/vis-timeline@7.7.3/standalone/umd/vis-timeline-graph2d.min.js"></script>
+
+    <link rel="stylesheet" href="static/css/theme.css">
+</head>
+<body class="h-screen w-screen flex flex-col antialiased selection:bg-accentBlue selection:text-white">
+
+    <!-- TOP NAVBAR -->
+    <header class="h-14 bg-darkPanelHeader border-b border-darkBorder flex items-center justify-between px-4 shrink-0 z-20">
+        <!-- Left Title & Brand -->
+        <div class="flex items-center space-x-3">
+            <button id="toggleLeftSidebar" class="md:hidden text-textMuted hover:text-white p-1">
+                <i class="fa-solid fa-bars text-lg"></i>
+            </button>
+            <div class="flex items-center space-x-2">
+                <div class="w-8 h-8 rounded-full bg-accentBlue/20 border border-accentBlue flex items-center justify-center text-accentBlue">
+                    <i class="fa-regular fa-clock text-sm"></i>
+                </div>
+                <span class="font-bold text-lg text-white tracking-wide">Memento</span>
+            </div>
+            
+            <div class="hidden lg:flex items-center space-x-1 ml-6 text-xs text-textMuted bg-darkBg px-3 py-1.5 rounded-full border border-darkBorder">
+                <i class="fa-solid fa-users text-accentBlue mr-1"></i>
+                <span>Shared Timeline</span>
+            </div>
+        </div>
+
+        <!-- Center Date Stepper Navigation -->
+        <div class="flex items-center space-x-3">
+            <div class="flex items-center bg-darkBg border border-darkBorder rounded-lg p-0.5">
+                <button id="btnPrevMonth" class="px-2.5 py-1 text-textMuted hover:text-white hover:bg-darkBorder rounded transition">
+                    <i class="fa-solid fa-chevron-left text-xs"></i>
+                </button>
+                <button id="btnNextMonth" class="px-2.5 py-1 text-textMuted hover:text-white hover:bg-darkBorder rounded transition">
+                    <i class="fa-solid fa-chevron-right text-xs"></i>
+                </button>
+            </div>
+            
+            <div class="flex items-center space-x-2">
+                <span id="currentDateDisplay" class="font-bold text-base text-white tracking-wide">July 2094</span>
+                <i class="fa-solid fa-chevron-down text-xs text-textMuted cursor-pointer hover:text-white"></i>
+            </div>
+
+            <button id="btnToday" class="hidden sm:block text-xs bg-darkBg hover:bg-darkBorder border border-darkBorder text-textMuted hover:text-white px-3 py-1.5 rounded-lg transition">
+                Today
+            </button>
+        </div>
+
+        <!-- Right Tools & User Profile -->
+        <div class="flex items-center space-x-3">
+            <button class="hidden sm:flex items-center space-x-1.5 text-xs bg-accentBlue/10 hover:bg-accentBlue/20 text-accentBlue border border-accentBlue/30 px-3 py-1.5 rounded-lg transition">
+                <i class="fa-solid fa-cloud"></i>
+                <span class="font-medium">Cloud sync</span>
+            </button>
+            
+            <button class="text-textMuted hover:text-white p-1.5 rounded-lg hover:bg-darkBg transition" title="Filter">
+                <i class="fa-solid fa-sliders text-sm"></i>
+            </button>
+            <button class="text-textMuted hover:text-white p-1.5 rounded-lg hover:bg-darkBg transition" title="Search">
+                <i class="fa-solid fa-magnifying-glass text-sm"></i>
+            </button>
+            <button class="text-textMuted hover:text-white p-1.5 rounded-lg hover:bg-darkBg transition" title="Settings">
+                <i class="fa-solid fa-gear text-sm"></i>
+            </button>
+
+            <div class="w-8 h-8 rounded-full overflow-hidden border border-accentBlue/50 cursor-pointer ml-1">
+                <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80" alt="Avatar" class="w-full h-full object-cover">
+            </div>
+
+            <button id="toggleRightPanel" class="lg:hidden text-textMuted hover:text-white p-1">
+                <i class="fa-solid fa-sliders text-lg"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT SHELL -->
+    <div class="flex-1 flex overflow-hidden relative">
+
+        <!-- PANE 1: LEFT SIDEBAR (Category Treeview) -->
+        <aside id="leftSidebar" class="w-64 bg-darkPanel border-r border-darkBorder flex flex-col shrink-0 absolute lg:relative inset-y-0 left-0 z-30 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out shadow-2xl lg:shadow-none">
+            <!-- Sidebar Header / Selectors -->
+            <div class="p-3 border-b border-darkBorder space-y-2">
+                <div class="text-xs font-semibold uppercase tracking-wider text-textMuted px-1 mb-1">Scope Selector</div>
+                <select class="w-full bg-darkBg border border-darkBorder text-xs text-textPrimary rounded-lg p-2 focus:outline-none focus:border-accentBlue">
+                    <option>J0000+ Primary Timeline</option>
+                    <option>Family Archive</option>
+                    <option>Career & Projects</option>
+                </select>
+                <select class="w-full bg-darkBg border border-darkBorder text-xs text-textPrimary rounded-lg p-2 focus:outline-none focus:border-accentBlue">
+                    <option>JLShen Lineage</option>
+                    <option>All Contributors</option>
+                </select>
+
+                <!-- Tree Controls & Quick Search -->
+                <div class="pt-1">
+                    <div class="relative">
+                        <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-2.5 text-xs text-textMuted"></i>
+                        <input type="text" id="categorySearchInput" placeholder="Filter categories..." class="w-full bg-darkBg border border-darkBorder text-xs text-white rounded-lg pl-7 pr-2 py-1.5 focus:outline-none focus:border-accentBlue placeholder:text-textMuted/60">
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between text-[11px] pt-1 px-0.5">
+                    <span class="text-textMuted font-medium">Category Tree</span>
+                    <div class="space-x-2">
+                        <button id="btnExpandAllTree" class="text-accentBlue hover:underline">Expand</button>
+                        <span class="text-darkBorder">|</span>
+                        <button id="btnCollapseAllTree" class="text-textMuted hover:text-white">Collapse</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Categories Tree Container -->
+            <div class="flex-1 overflow-y-auto p-2 space-y-1" id="categoryTreeContainer">
+                <!-- Treeview will be rendered dynamically -->
+            </div>
+
+            <!-- Sidebar Footer Status -->
+            <div class="p-3 border-t border-darkBorder text-xs text-textMuted flex items-center justify-between">
+                <div>
+                    <span>Categories: <strong id="activeFiltersCount" class="text-white">All</strong></span>
+                    <div class="text-[10px] text-textMuted/80 mt-0.5" id="visibleItemsCount">Showing all items</div>
+                </div>
+                <button id="btnResetFilters" class="text-accentBlue hover:underline text-[11px]">Reset</button>
+            </div>
+        </aside>
+
+        <!-- PANE 2: CENTER TIMELINE CANVAS -->
+        <main class="flex-1 flex flex-col bg-darkBg overflow-hidden relative">
+            <!-- Timeline Container -->
+            <div id="visualization" class="w-full h-full"></div>
+            
+            <!-- Floating Timeline Control Overlay -->
+            <div class="absolute bottom-4 left-4 z-10 flex items-center space-x-2 bg-darkPanel/90 backdrop-blur-md border border-darkBorder p-1.5 rounded-xl shadow-xl">
+                <button id="btnZoomIn" class="p-2 hover:bg-darkBg text-textMuted hover:text-white rounded-lg transition" title="Zoom In">
+                    <i class="fa-solid fa-plus text-xs"></i>
+                </button>
+                <button id="btnZoomOut" class="p-2 hover:bg-darkBg text-textMuted hover:text-white rounded-lg transition" title="Zoom Out">
+                    <i class="fa-solid fa-minus text-xs"></i>
+                </button>
+                <div class="w-px h-4 bg-darkBorder"></div>
+                <button id="btnFitAll" class="px-2.5 py-1 hover:bg-darkBg text-textMuted hover:text-white text-xs rounded-lg transition font-medium">
+                    Fit View
+                </button>
+            </div>
+        </main>
+
+        <!-- PANE 3: RIGHT DETAIL / EDIT PANEL -->
+        <aside id="rightPanel" class="w-80 lg:w-96 bg-darkPanel border-l border-darkBorder flex flex-col shrink-0 absolute lg:relative inset-y-0 right-0 z-30 transform translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out shadow-2xl lg:shadow-none">
+            
+            <!-- Detail Panel Header -->
+            <div class="h-12 px-4 border-b border-darkBorder flex items-center justify-between shrink-0 bg-darkPanelHeader">
+                <span class="text-xs font-semibold text-textMuted uppercase tracking-wider">Event Details</span>
+                <div class="flex items-center space-x-2">
+                    <button id="btnSaveItem" class="text-xs bg-accentBlue hover:bg-blue-600 text-white font-medium px-3 py-1 rounded-md transition shadow">
+                        Save
+                    </button>
+                    <button id="btnCloseRightPanel" class="text-textMuted hover:text-white p-1 rounded">
+                        <i class="fa-solid fa-xmark text-base"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Panel Content Area -->
+            <div class="flex-1 overflow-y-auto p-4 space-y-5" id="detailForm">
+                
+                <!-- Hero Photo Preview -->
+                <div class="relative rounded-xl overflow-hidden border border-darkBorder bg-darkBg h-44 group">
+                    <img id="detailHeroImage" src="https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=600&q=80" alt="Media preview" class="w-full h-full object-cover">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent flex items-end p-3">
+                        <span id="detailBadgeCategory" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-accentTeal text-white uppercase tracking-wider">
+                            Maternal Line
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Title & Type -->
+                <div class="space-y-1">
+                    <input type="text" id="detailTitle" value="Grand Canyon Trip" class="w-full bg-darkBg border border-darkBorder text-base font-bold text-white rounded-lg p-2.5 focus:outline-none focus:border-accentBlue" placeholder="Item Title">
+                </div>
+
+                <!-- Date, Time, Location Bar -->
+                <div class="grid grid-cols-3 gap-2">
+                    <div class="bg-darkBg p-2 rounded-lg border border-darkBorder">
+                        <div class="text-[10px] text-textMuted uppercase font-semibold">Start Date</div>
+                        <input type="date" id="detailStartDate" class="w-full bg-transparent text-xs text-white focus:outline-none mt-0.5">
+                    </div>
+                    <div class="bg-darkBg p-2 rounded-lg border border-darkBorder">
+                        <div class="text-[10px] text-textMuted uppercase font-semibold">Time</div>
+                        <input type="text" id="detailTime" value="19:00" class="w-full bg-transparent text-xs text-white focus:outline-none mt-0.5">
+                    </div>
+                    <div class="bg-darkBg p-2 rounded-lg border border-darkBorder">
+                        <div class="text-[10px] text-textMuted uppercase font-semibold">Location</div>
+                        <input type="text" id="detailLocation" value="11,004 W" class="w-full bg-transparent text-xs text-white focus:outline-none mt-0.5">
+                    </div>
+                </div>
+
+                <!-- Description -->
+                <div class="space-y-1">
+                    <label class="text-xs font-semibold text-textMuted">Description</label>
+                    <textarea id="detailDescription" rows="3" class="w-full bg-darkBg border border-darkBorder text-xs text-textPrimary rounded-lg p-2.5 focus:outline-none focus:border-accentBlue resize-none" placeholder="Add detailed context or notes..."></textarea>
+                </div>
+
+                <!-- Relative Date Chips Section (Reserved per Spec §7) -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="text-xs font-semibold text-textMuted">Relative Date Anchors</label>
+                        <button id="btnAddAnchorChip" class="text-[11px] text-accentBlue hover:underline flex items-center space-x-1">
+                            <i class="fa-solid fa-plus"></i>
+                            <span>Add Anchor</span>
+                        </button>
+                    </div>
+                    <div id="relativeAnchorsContainer" class="flex flex-wrap gap-1.5 p-2 bg-darkBg border border-darkBorder rounded-lg min-h-[42px] items-center">
+                        <!-- Chips dynamically rendered -->
+                    </div>
+                </div>
+
+                <!-- Media Library Grid -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="text-xs font-semibold text-textMuted">Media Library</label>
+                        <button class="text-xs text-textMuted hover:text-white"><i class="fa-solid fa-ellipsis"></i></button>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2" id="mediaLibraryGrid">
+                        <div class="relative rounded-lg overflow-hidden border border-darkBorder h-20 group cursor-pointer">
+                            <img src="https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=200&q=80" class="w-full h-full object-cover">
+                        </div>
+                        <div class="relative rounded-lg overflow-hidden border border-darkBorder h-20 group cursor-pointer bg-black/40 flex items-center justify-center">
+                            <img src="https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=200&q=80" class="w-full h-full object-cover opacity-60">
+                            <i class="fa-solid fa-play text-white text-lg absolute"></i>
+                        </div>
+                        <div class="relative rounded-lg overflow-hidden border border-darkBorder h-20 bg-darkBg flex flex-col items-center justify-center p-2 text-textMuted hover:text-white cursor-pointer border-dashed">
+                            <i class="fa-solid fa-music text-base mb-1"></i>
+                            <span class="text-[9px]">Audio note</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Related People -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="text-xs font-semibold text-textMuted">Related People</label>
+                        <button class="text-xs text-accentBlue hover:underline">+ Add</button>
+                    </div>
+                    <div class="flex items-center space-x-3" id="relatedPeopleContainer">
+                        <div class="flex items-center space-x-1.5 bg-darkBg px-2.5 py-1 rounded-full border border-darkBorder">
+                            <img src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=60&q=80" class="w-5 h-5 rounded-full object-cover">
+                            <span class="text-xs text-textPrimary">From...</span>
+                        </div>
+                        <div class="flex items-center space-x-1.5 bg-darkBg px-2.5 py-1 rounded-full border border-darkBorder">
+                            <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=60&q=80" class="w-5 h-5 rounded-full object-cover">
+                            <span class="text-xs text-textPrimary">LSc</span>
+                        </div>
+                        <div class="flex items-center space-x-1.5 bg-darkBg px-2.5 py-1 rounded-full border border-darkBorder">
+                            <img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=60&q=80" class="w-5 h-5 rounded-full object-cover">
+                            <span class="text-xs text-textPrimary">Links</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Context Tags -->
+                <div class="space-y-2">
+                    <label class="text-xs font-semibold text-textMuted">Context Tags</label>
+                    <div class="flex flex-wrap gap-1.5" id="tagsContainer">
+                        <span class="text-xs bg-darkBg border border-darkBorder px-2.5 py-1 rounded-md text-textMuted">#travel</span>
+                        <span class="text-xs bg-darkBg border border-darkBorder px-2.5 py-1 rounded-md text-textMuted">#family</span>
+                        <span class="text-xs bg-darkBg border border-darkBorder px-2.5 py-1 rounded-md text-textMuted">#canyon</span>
+                    </div>
+                </div>
+
+                <!-- Action Footer -->
+                <div class="pt-4 border-t border-darkBorder flex justify-between">
+                    <button id="btnDeleteItem" class="text-xs text-accentRed hover:bg-accentRed/10 border border-accentRed/30 px-3 py-1.5 rounded-lg transition">
+                        <i class="fa-solid fa-trash mr-1"></i> Delete Event
+                    </button>
+                    <button id="btnDuplicateItem" class="text-xs text-textMuted hover:text-white bg-darkBg border border-darkBorder px-3 py-1.5 rounded-lg transition">
+                        Duplicate
+                    </button>
+                </div>
+
+            </div>
+        </aside>
+
+    </div>
+
+    <!-- ANCHOR SELECTION MODAL -->
+    <div id="anchorModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-darkPanel border border-darkBorder rounded-xl max-w-md w-full p-4 space-y-4 shadow-2xl">
+            <div class="flex justify-between items-center border-b border-darkBorder pb-2">
+                <h3 class="font-bold text-white text-sm">Add Relative Anchor</h3>
+                <button id="btnCloseAnchorModal" class="text-textMuted hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            
+            <div class="space-y-3">
+                <div>
+                    <label class="text-xs text-textMuted block mb-1">Target Item Anchor</label>
+                    <select id="modalAnchorTarget" class="w-full bg-darkBg border border-darkBorder text-xs text-white rounded-lg p-2.5">
+                        <!-- Populated dynamically -->
+                    </select>
+                </div>
+                <div>
+                    <label class="text-xs text-textMuted block mb-1">Relation</label>
+                    <select id="modalAnchorRelation" class="w-full bg-darkBg border border-darkBorder text-xs text-white rounded-lg p-2.5">
+                        <option value="before">Before</option>
+                        <option value="after">After</option>
+                        <option value="same_time_as">Same Time As</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-xs text-textMuted block mb-1">Offset (Days)</label>
+                    <input type="number" id="modalAnchorOffset" value="0" class="w-full bg-darkBg border border-darkBorder text-xs text-white rounded-lg p-2.5">
+                </div>
+            </div>
+
+            <div class="flex justify-end space-x-2 pt-2">
+                <button id="btnCancelAnchor" class="px-3 py-1.5 text-xs text-textMuted hover:text-white bg-darkBg border border-darkBorder rounded-lg">Cancel</button>
+                <button id="btnConfirmAnchor" class="px-3 py-1.5 text-xs bg-accentBlue text-white font-medium rounded-lg hover:bg-blue-600">Add Chip</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="static/js/data.js"></script>
+    <script src="static/js/app.js"></script>
+</body>
+</html>

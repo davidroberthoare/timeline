@@ -1,0 +1,289 @@
+:root {
+    --bg-rgb: 18 20 28;
+    --panel-rgb: 26 29 39;
+    --panel-header-rgb: 22 24 34;
+    --border-rgb: 40 44 63;
+    --text-primary-rgb: 226 232 240;
+    --text-muted-rgb: 138 148 166;
+    --accent-blue-rgb: 79 140 255;
+    --accent-teal-rgb: 47 191 143;
+    --accent-orange-rgb: 245 166 35;
+    --accent-purple-rgb: 155 81 224;
+    --accent-red-rgb: 235 87 87;
+    --bg-color: rgb(var(--bg-rgb));
+    --panel-bg: rgb(var(--panel-rgb));
+    --panel-header: rgb(var(--panel-header-rgb));
+    --panel-border: rgb(var(--border-rgb));
+    --text-primary: rgb(var(--text-primary-rgb));
+    --text-muted: rgb(var(--text-muted-rgb));
+    --accent-blue: rgb(var(--accent-blue-rgb));
+    --accent-teal: rgb(var(--accent-teal-rgb));
+    --accent-orange: rgb(var(--accent-orange-rgb));
+    --accent-purple: rgb(var(--accent-purple-rgb));
+    --accent-red: rgb(var(--accent-red-rgb));
+    --grid-minor: #1f2333;
+    --grid-major: #2b3046;
+    --item-card-bg: #1e2230;
+    --item-card-border: #33384f;
+    --scrollbar-thumb: #282c3f;
+    --scrollbar-thumb-hover: #3b425e;
+}
+
+body {
+    background-color: var(--bg-color);
+    color: var(--text-primary);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    overflow: hidden;
+}
+
+/* vis-timeline dark theme overrides */
+.vis-timeline {
+    border: none !important;
+    background-color: var(--bg-color) !important;
+}
+.vis-panel.vis-center, .vis-panel.vis-left, .vis-panel.vis-right, .vis-panel.vis-top, .vis-panel.vis-bottom {
+    border-color: var(--panel-border) !important;
+}
+.vis-time-axis .vis-grid.vis-minor {
+    border-color: var(--grid-minor) !important;
+}
+.vis-time-axis .vis-grid.vis-major {
+    border-color: var(--grid-major) !important;
+}
+.vis-time-axis .vis-text {
+    color: var(--text-muted) !important;
+    font-size: 11px;
+    font-weight: 500;
+}
+.vis-labelset .vis-label {
+    background-color: var(--panel-bg) !important;
+    color: var(--text-primary) !important;
+    border-bottom: 1px solid var(--panel-border) !important;
+    border-right: 1px solid var(--panel-border) !important;
+    font-size: 13px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    padding-left: 12px;
+}
+
+/* Item base styles */
+.vis-item {
+    border-radius: 6px !important;
+    border-width: 1px !important;
+    font-size: 12px !important;
+    font-weight: 500;
+    color: #ffffff !important;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.vis-item.vis-selected {
+    box-shadow: 0 0 0 2px #ffffff, 0 4px 12px rgba(0,0,0,0.5) !important;
+    z-index: 10 !important;
+}
+
+/* Category Color Mappings */
+.vis-item.cat-family-maternal {
+    background-color: rgb(var(--accent-teal-rgb) / 0.85) !important;
+    border-color: var(--accent-teal) !important;
+}
+.vis-item.cat-family-paternal {
+    background-color: rgb(var(--accent-blue-rgb) / 0.85) !important;
+    border-color: var(--accent-blue) !important;
+}
+.vis-item.cat-career-tech {
+    background-color: rgb(var(--accent-blue-rgb) / 0.85) !important;
+    border-color: var(--accent-blue) !important;
+}
+.vis-item.cat-career-creative {
+    background-color: rgb(var(--accent-orange-rgb) / 0.85) !important;
+    border-color: var(--accent-orange) !important;
+}
+.vis-item.cat-hobbies {
+    background-color: rgb(var(--accent-purple-rgb) / 0.85) !important;
+    border-color: var(--accent-purple) !important;
+}
+.vis-item.cat-milestone {
+    background-color: rgb(var(--accent-red-rgb) / 0.85) !important;
+    border-color: var(--accent-red) !important;
+}
+
+/* Memory Point Markers */
+.vis-item.vis-point {
+    background-color: transparent !important;
+    border: none !important;
+}
+.memory-marker {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background-color: rgba(26, 29, 39, 0.9);
+    border: 2px solid var(--marker-color, #4f8cff);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 8px var(--marker-color, #4f8cff);
+    cursor: pointer;
+    transition: transform 0.2s;
+}
+.memory-marker:hover {
+    transform: scale(1.25);
+}
+.memory-marker-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--marker-color, #4f8cff);
+}
+
+.memory-marker.marker-blue { --marker-color: var(--accent-blue); }
+.memory-marker.marker-teal { --marker-color: var(--accent-teal); }
+.memory-marker.marker-orange { --marker-color: var(--accent-orange); }
+.memory-marker.marker-purple { --marker-color: var(--accent-purple); }
+
+/* Thumbnail Attached Card Style */
+.timeline-photo-card {
+    background: var(--item-card-bg);
+    border: 1px solid var(--item-card-border);
+    border-radius: 8px;
+    overflow: hidden;
+    width: 110px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+    cursor: pointer;
+}
+.timeline-photo-card img {
+    width: 100%;
+    height: 60px;
+    object-fit: cover;
+}
+.timeline-photo-card .title {
+    padding: 4px 6px;
+    font-size: 10px;
+    line-height: 1.2;
+    color: var(--text-primary);
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+::-webkit-scrollbar-track {
+    background: var(--bg-color);
+}
+::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: var(--scrollbar-thumb-hover);
+}
+
+/* Custom Tooltip */
+.vis-tooltip {
+    background-color: #1a1d27 !important;
+    color: #e2e8f0 !important;
+    border: 1px solid #282c3f !important;
+    border-radius: 8px !important;
+    padding: 8px 12px !important;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.5) !important;
+    font-size: 12px !important;
+    z-index: 9999 !important;
+}
+
+.tooltip-preview {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.tooltip-thumbnail {
+    width: 72px;
+    height: 40px;
+    object-fit: cover;
+}
+
+/* Tree view style adjustments */
+.tree-item-hover:hover {
+    background-color: rgba(255,255,255,0.05);
+}
+.tree-node-selected {
+    background-color: rgb(var(--accent-blue-rgb) / 0.15) !important;
+    border-left: 3px solid var(--accent-blue);
+}
+
+.category-color-dot.cat-color-family,
+.category-color-dot.cat-color-family-paternal,
+.category-color-dot.cat-color-career,
+.category-color-dot.cat-color-career-tech {
+    background-color: var(--accent-blue);
+}
+.category-color-dot.cat-color-family-maternal,
+.category-color-dot.cat-color-generations,
+.category-color-dot.cat-color-career-creative {
+    background-color: var(--accent-teal);
+}
+.category-color-dot.cat-color-reto {
+    background-color: var(--accent-orange);
+}
+.category-color-dot.cat-color-hobbies {
+    background-color: var(--accent-purple);
+}
+.category-color-dot.cat-color-enwel {
+    background-color: #e06c75;
+}
+.category-color-dot.cat-color-powers {
+    background-color: #61afef;
+}
+.category-color-dot.cat-color-beta {
+    background-color: #abb2bf;
+}
+.category-color-dot.cat-color-sub-hobbies-1 {
+    background-color: #c678dd;
+}
+.category-color-dot.cat-color-sub-hobbies-2 {
+    background-color: #98c379;
+}
+
+.detail-category-badge.cat-color-family,
+.detail-category-badge.cat-color-family-paternal,
+.detail-category-badge.cat-color-career,
+.detail-category-badge.cat-color-career-tech {
+    background-color: var(--accent-blue);
+}
+.detail-category-badge.cat-color-family-maternal,
+.detail-category-badge.cat-color-generations,
+.detail-category-badge.cat-color-career-creative {
+    background-color: var(--accent-teal);
+}
+.detail-category-badge.cat-color-reto {
+    background-color: var(--accent-orange);
+}
+.detail-category-badge.cat-color-hobbies {
+    background-color: var(--accent-purple);
+}
+.detail-category-badge.cat-color-enwel {
+    background-color: #e06c75;
+}
+.detail-category-badge.cat-color-powers {
+    background-color: #61afef;
+}
+.detail-category-badge.cat-color-beta {
+    background-color: #abb2bf;
+}
+.detail-category-badge.cat-color-sub-hobbies-1 {
+    background-color: #c678dd;
+}
+.detail-category-badge.cat-color-sub-hobbies-2 {
+    background-color: #98c379;
+}
+
+.tree-depth-0 { padding-left: 6px; }
+.tree-depth-1 { padding-left: 18px; }
+.tree-depth-2 { padding-left: 30px; }
+.tree-depth-3 { padding-left: 42px; }
+.tree-depth-4 { padding-left: 54px; }
