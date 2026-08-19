@@ -949,7 +949,7 @@ function setupNavigationControls() {
 
     document.getElementById('btnToday').addEventListener('click', () => {
         if (!timeline) return;
-        timeline.moveTo('2025-01-01');
+        timeline.moveTo(new Date());
         updateDateDisplay();
     });
 
