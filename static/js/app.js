@@ -1197,7 +1197,9 @@ window.onload = async function () {
 
     setTimeout(() => {
         if (timeline) {
-            timeline.moveTo('2025-01-01');
+            // Auto-zoom to fit the loaded data on page load (and, because
+            // switching scope reloads the page, on scope switches too).
+            timeline.fit();
             updateDateDisplay();
         }
     }, 200);
