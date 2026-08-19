@@ -27,7 +27,7 @@ let activeCategoryVisibility = {};
 let expandedTreeNodes = new Set(['family', 'family-maternal', 'career', 'career-creative', 'hobbies']);
 
 const STORAGE_KEY = 'memento_timeline_poc_data';
-const DEFAULT_START_DATE = '2094-08-10';
+const DEFAULT_START_DATE = '2024-01-01';
 
 function escapeHtml(value) {
     return String(value ?? '').replace(/[&<>"']/g, character => ({
@@ -51,13 +51,8 @@ function dateOnly(value) {
 }
 
 function markerColorClass(color) {
-    const classes = {
-        '#4f8cff': 'marker-blue',
-        '#2fbf8f': 'marker-teal',
-        '#f5a623': 'marker-orange',
-        '#9b51e0': 'marker-purple'
-    };
-    return classes[String(color || '#4f8cff').toLowerCase()] || 'marker-blue';
+    const hex = String(color || '#4f8cff').toLowerCase();
+    return `marker-${hex.replace(/[^a-f0-9]/g, '')}`;
 }
 
 function cloneInitialData() {
@@ -250,6 +245,13 @@ function renderCategoryTree(filterQuery = '') {
             toggleCategoryVisibility(catId, checked);
         });
     });
+
+    container.querySelectorAll('.category-color-dot').forEach(dot => {
+        dot.addEventListener('click', (e) => {
+            e.stopPropagation();
+            changeCategoryColor();
+        });
+    });
 }
 
 function highlightCategoryItems(catId) {
@@ -367,8 +369,8 @@ function initTimeline() {
             overflowMethod: 'cap',
             template: tooltipTemplate
         },
-        start: '2094-07-28',
-        end: '2094-08-30'
+        start: '2024-01-01',
+        end: '2026-02-01'
     };
 
     timeline = new vis.Timeline(container, timelineItems, timelineGroups, options);
@@ -758,7 +760,9 @@ function setupNavigationControls() {
     });
 
     document.getElementById('toggleRightPanel').addEventListener('click', () => {
-        rightPanel.classList.toggle('translate-x-full');
+        const isOpen = !rightPanel.classList.contains('translate-x-full') && !rightPanel.classList.contains('right-panel-hidden');
+        if (isOpen) closeRightPanel();
+        else openRightPanel();
     });
 
     document.getElementById('btnCloseRightPanel').addEventListener('click', () => {
@@ -786,7 +790,7 @@ function setupNavigationControls() {
 
     document.getElementById('btnToday').addEventListener('click', () => {
         if (!timeline) return;
-        timeline.moveTo('2094-08-10');
+        timeline.moveTo('2025-01-01');
         updateDateDisplay();
     });
 
@@ -826,11 +830,11 @@ function updateDateDisplay() {
 }
 
 function openRightPanel() {
-    document.getElementById('rightPanel').classList.remove('translate-x-full');
+    document.getElementById('rightPanel').classList.remove('translate-x-full', 'right-panel-hidden');
 }
 
 function closeRightPanel() {
-    document.getElementById('rightPanel').classList.add('translate-x-full');
+    document.getElementById('rightPanel').classList.add('right-panel-hidden');
 }
 
 // ---------------------------------------------------------------------------
@@ -972,6 +976,12 @@ function editContextTags() {
     showToast('Edit context tags — not yet implemented');
 }
 
+// Category color dots in the tree. Intended to open a color picker to change the
+// category color. Backend hook: PATCH /api/categories/:id (color).
+function changeCategoryColor() {
+    showToast('Change category color — not yet implemented');
+}
+
 // Setup wiring for all currently non-functional interactive elements. Each
 // handler is a stub that fires a "not yet implemented" toast. These are the
 // features to implement in the next (Django/API) stage.
@@ -1027,7 +1037,7 @@ window.onload = function() {
     // Initial view focus
     setTimeout(() => {
         if (timeline) {
-            timeline.moveTo('2094-08-10');
+            timeline.moveTo('2025-01-01');
             updateDateDisplay();
         }
     }, 200);

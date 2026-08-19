@@ -83,29 +83,113 @@ body {
 }
 
 /* Category Color Mappings */
-.vis-item.cat-family-maternal {
-    background-color: rgb(var(--accent-teal-rgb) / 0.85) !important;
-    border-color: var(--accent-teal) !important;
+.vis-item.cat-people {
+  background-color: #4f8cff !important;
+  border-color: #4f8cff !important;
 }
-.vis-item.cat-family-paternal {
-    background-color: rgb(var(--accent-blue-rgb) / 0.85) !important;
-    border-color: var(--accent-blue) !important;
+.vis-item.cat-people-graydon {
+  background-color: #4f8cff !important;
+  border-color: #4f8cff !important;
 }
-.vis-item.cat-career-tech {
-    background-color: rgb(var(--accent-blue-rgb) / 0.85) !important;
-    border-color: var(--accent-blue) !important;
+.vis-item.cat-people-david {
+  background-color: #61afef !important;
+  border-color: #61afef !important;
 }
-.vis-item.cat-career-creative {
-    background-color: rgb(var(--accent-orange-rgb) / 0.85) !important;
-    border-color: var(--accent-orange) !important;
+.vis-item.cat-people-dad {
+  background-color: #7d9dff !important;
+  border-color: #7d9dff !important;
 }
-.vis-item.cat-hobbies {
-    background-color: rgb(var(--accent-purple-rgb) / 0.85) !important;
-    border-color: var(--accent-purple) !important;
+.vis-item.cat-people-mom {
+  background-color: #2fb4d4 !important;
+  border-color: #2fb4d4 !important;
 }
-.vis-item.cat-milestone {
-    background-color: rgb(var(--accent-red-rgb) / 0.85) !important;
-    border-color: var(--accent-red) !important;
+.vis-item.cat-people-heather {
+  background-color: #a8b7ff !important;
+  border-color: #a8b7ff !important;
+}
+.vis-item.cat-people-susannah {
+  background-color: #c084fc !important;
+  border-color: #c084fc !important;
+}
+.vis-item.cat-people-frances {
+  background-color: #f472b6 !important;
+  border-color: #f472b6 !important;
+}
+.vis-item.cat-people-rissa {
+  background-color: #f59e0b !important;
+  border-color: #f59e0b !important;
+}
+.vis-item.cat-people-other-family {
+  background-color: #56b6c2 !important;
+  border-color: #56b6c2 !important;
+}
+.vis-item.cat-people-partners {
+  background-color: #ef4444 !important;
+  border-color: #ef4444 !important;
+}
+.vis-item.cat-people-friends {
+  background-color: #84cc16 !important;
+  border-color: #84cc16 !important;
+}
+.vis-item.cat-people-pets {
+  background-color: #eab308 !important;
+  border-color: #eab308 !important;
+}
+.vis-item.cat-life {
+  background-color: #2fbf8f !important;
+  border-color: #2fbf8f !important;
+}
+.vis-item.cat-life-home {
+  background-color: #2fbf8f !important;
+  border-color: #2fbf8f !important;
+}
+.vis-item.cat-life-travel {
+  background-color: #34d399 !important;
+  border-color: #34d399 !important;
+}
+.vis-item.cat-life-school {
+  background-color: #10b981 !important;
+  border-color: #10b981 !important;
+}
+.vis-item.cat-life-work {
+  background-color: #059669 !important;
+  border-color: #059669 !important;
+}
+.vis-item.cat-activities {
+  background-color: #f5a623 !important;
+  border-color: #f5a623 !important;
+}
+.vis-item.cat-act-projects {
+  background-color: #f5a623 !important;
+  border-color: #f5a623 !important;
+}
+.vis-item.cat-act-athletics {
+  background-color: #fb923c !important;
+  border-color: #fb923c !important;
+}
+.vis-item.cat-act-theatre {
+  background-color: #e11d48 !important;
+  border-color: #e11d48 !important;
+}
+.vis-item.cat-act-movies {
+  background-color: #a855f7 !important;
+  border-color: #a855f7 !important;
+}
+.vis-item.cat-act-music {
+  background-color: #ec4899 !important;
+  border-color: #ec4899 !important;
+}
+.vis-item.cat-act-computers {
+  background-color: #22d3ee !important;
+  border-color: #22d3ee !important;
+}
+.vis-item.cat-world-news {
+  background-color: #e06c75 !important;
+  border-color: #e06c75 !important;
+}
+.vis-item.cat-other {
+  background-color: #9b51e0 !important;
+  border-color: #9b51e0 !important;
 }
 
 /* Memory Point Markers */
@@ -122,10 +206,30 @@ body {
     border-radius: 50% !important;
     border-width: 3px !important;
 }
-.vis-item.vis-dot.marker-blue { border-color: var(--accent-blue) !important; }
-.vis-item.vis-dot.marker-teal { border-color: var(--accent-teal) !important; }
-.vis-item.vis-dot.marker-orange { border-color: var(--accent-orange) !important; }
-.vis-item.vis-dot.marker-purple { border-color: var(--accent-purple) !important; }
+.vis-item.vis-dot.marker-4f8cff { border-color: #4f8cff; }
+.vis-item.vis-dot.marker-61afef { border-color: #61afef; }
+.vis-item.vis-dot.marker-7d9dff { border-color: #7d9dff; }
+.vis-item.vis-dot.marker-2fb4d4 { border-color: #2fb4d4; }
+.vis-item.vis-dot.marker-a8b7ff { border-color: #a8b7ff; }
+.vis-item.vis-dot.marker-c084fc { border-color: #c084fc; }
+.vis-item.vis-dot.marker-f472b6 { border-color: #f472b6; }
+.vis-item.vis-dot.marker-f59e0b { border-color: #f59e0b; }
+.vis-item.vis-dot.marker-56b6c2 { border-color: #56b6c2; }
+.vis-item.vis-dot.marker-ef4444 { border-color: #ef4444; }
+.vis-item.vis-dot.marker-84cc16 { border-color: #84cc16; }
+.vis-item.vis-dot.marker-eab308 { border-color: #eab308; }
+.vis-item.vis-dot.marker-2fbf8f { border-color: #2fbf8f; }
+.vis-item.vis-dot.marker-34d399 { border-color: #34d399; }
+.vis-item.vis-dot.marker-10b981 { border-color: #10b981; }
+.vis-item.vis-dot.marker-059669 { border-color: #059669; }
+.vis-item.vis-dot.marker-f5a623 { border-color: #f5a623; }
+.vis-item.vis-dot.marker-fb923c { border-color: #fb923c; }
+.vis-item.vis-dot.marker-e11d48 { border-color: #e11d48; }
+.vis-item.vis-dot.marker-a855f7 { border-color: #a855f7; }
+.vis-item.vis-dot.marker-ec4899 { border-color: #ec4899; }
+.vis-item.vis-dot.marker-22d3ee { border-color: #22d3ee; }
+.vis-item.vis-dot.marker-e06c75 { border-color: #e06c75; }
+.vis-item.vis-dot.marker-9b51e0 { border-color: #9b51e0; }
 
 /* Thumbnail Attached Card Style */
 .timeline-photo-card {
@@ -202,74 +306,70 @@ body {
     border-left: 3px solid var(--accent-blue);
 }
 
-.category-color-dot.cat-color-family,
-.category-color-dot.cat-color-family-paternal,
-.category-color-dot.cat-color-career,
-.category-color-dot.cat-color-career-tech {
-    background-color: var(--accent-blue);
-}
-.category-color-dot.cat-color-family-maternal,
-.category-color-dot.cat-color-generations,
-.category-color-dot.cat-color-career-creative {
-    background-color: var(--accent-teal);
-}
-.category-color-dot.cat-color-reto {
-    background-color: var(--accent-orange);
-}
-.category-color-dot.cat-color-hobbies {
-    background-color: var(--accent-purple);
-}
-.category-color-dot.cat-color-enwel {
-    background-color: #e06c75;
-}
-.category-color-dot.cat-color-powers {
-    background-color: #61afef;
-}
-.category-color-dot.cat-color-beta {
-    background-color: #abb2bf;
-}
-.category-color-dot.cat-color-sub-hobbies-1 {
-    background-color: #c678dd;
-}
-.category-color-dot.cat-color-sub-hobbies-2 {
-    background-color: #98c379;
-}
+.category-color-dot.cat-color-people { background-color: #4f8cff; }
+.category-color-dot.cat-color-people-graydon { background-color: #4f8cff; }
+.category-color-dot.cat-color-people-david { background-color: #61afef; }
+.category-color-dot.cat-color-people-dad { background-color: #7d9dff; }
+.category-color-dot.cat-color-people-mom { background-color: #2fb4d4; }
+.category-color-dot.cat-color-people-heather { background-color: #a8b7ff; }
+.category-color-dot.cat-color-people-susannah { background-color: #c084fc; }
+.category-color-dot.cat-color-people-frances { background-color: #f472b6; }
+.category-color-dot.cat-color-people-rissa { background-color: #f59e0b; }
+.category-color-dot.cat-color-people-other-family { background-color: #56b6c2; }
+.category-color-dot.cat-color-people-partners { background-color: #ef4444; }
+.category-color-dot.cat-color-people-friends { background-color: #84cc16; }
+.category-color-dot.cat-color-people-pets { background-color: #eab308; }
+.category-color-dot.cat-color-life { background-color: #2fbf8f; }
+.category-color-dot.cat-color-life-home { background-color: #2fbf8f; }
+.category-color-dot.cat-color-life-travel { background-color: #34d399; }
+.category-color-dot.cat-color-life-school { background-color: #10b981; }
+.category-color-dot.cat-color-life-work { background-color: #059669; }
+.category-color-dot.cat-color-activities { background-color: #f5a623; }
+.category-color-dot.cat-color-act-projects { background-color: #f5a623; }
+.category-color-dot.cat-color-act-athletics { background-color: #fb923c; }
+.category-color-dot.cat-color-act-theatre { background-color: #e11d48; }
+.category-color-dot.cat-color-act-movies { background-color: #a855f7; }
+.category-color-dot.cat-color-act-music { background-color: #ec4899; }
+.category-color-dot.cat-color-act-computers { background-color: #22d3ee; }
+.category-color-dot.cat-color-world-news { background-color: #e06c75; }
+.category-color-dot.cat-color-other { background-color: #9b51e0; }
 
-.detail-category-badge.cat-color-family,
-.detail-category-badge.cat-color-family-paternal,
-.detail-category-badge.cat-color-career,
-.detail-category-badge.cat-color-career-tech {
-    background-color: var(--accent-blue);
-}
-.detail-category-badge.cat-color-family-maternal,
-.detail-category-badge.cat-color-generations,
-.detail-category-badge.cat-color-career-creative {
-    background-color: var(--accent-teal);
-}
-.detail-category-badge.cat-color-reto {
-    background-color: var(--accent-orange);
-}
-.detail-category-badge.cat-color-hobbies {
-    background-color: var(--accent-purple);
-}
-.detail-category-badge.cat-color-enwel {
-    background-color: #e06c75;
-}
-.detail-category-badge.cat-color-powers {
-    background-color: #61afef;
-}
-.detail-category-badge.cat-color-beta {
-    background-color: #abb2bf;
-}
-.detail-category-badge.cat-color-sub-hobbies-1 {
-    background-color: #c678dd;
-}
-.detail-category-badge.cat-color-sub-hobbies-2 {
-    background-color: #98c379;
-}
+.detail-category-badge.cat-color-people { background-color: #4f8cff; }
+.detail-category-badge.cat-color-people-graydon { background-color: #4f8cff; }
+.detail-category-badge.cat-color-people-david { background-color: #61afef; }
+.detail-category-badge.cat-color-people-dad { background-color: #7d9dff; }
+.detail-category-badge.cat-color-people-mom { background-color: #2fb4d4; }
+.detail-category-badge.cat-color-people-heather { background-color: #a8b7ff; }
+.detail-category-badge.cat-color-people-susannah { background-color: #c084fc; }
+.detail-category-badge.cat-color-people-frances { background-color: #f472b6; }
+.detail-category-badge.cat-color-people-rissa { background-color: #f59e0b; }
+.detail-category-badge.cat-color-people-other-family { background-color: #56b6c2; }
+.detail-category-badge.cat-color-people-partners { background-color: #ef4444; }
+.detail-category-badge.cat-color-people-friends { background-color: #84cc16; }
+.detail-category-badge.cat-color-people-pets { background-color: #eab308; }
+.detail-category-badge.cat-color-life { background-color: #2fbf8f; }
+.detail-category-badge.cat-color-life-home { background-color: #2fbf8f; }
+.detail-category-badge.cat-color-life-travel { background-color: #34d399; }
+.detail-category-badge.cat-color-life-school { background-color: #10b981; }
+.detail-category-badge.cat-color-life-work { background-color: #059669; }
+.detail-category-badge.cat-color-activities { background-color: #f5a623; }
+.detail-category-badge.cat-color-act-projects { background-color: #f5a623; }
+.detail-category-badge.cat-color-act-athletics { background-color: #fb923c; }
+.detail-category-badge.cat-color-act-theatre { background-color: #e11d48; }
+.detail-category-badge.cat-color-act-movies { background-color: #a855f7; }
+.detail-category-badge.cat-color-act-music { background-color: #ec4899; }
+.detail-category-badge.cat-color-act-computers { background-color: #22d3ee; }
+.detail-category-badge.cat-color-world-news { background-color: #e06c75; }
+.detail-category-badge.cat-color-other { background-color: #9b51e0; }
 
+/* Tree depth indentation */
 .tree-depth-0 { padding-left: 6px; }
 .tree-depth-1 { padding-left: 18px; }
 .tree-depth-2 { padding-left: 30px; }
 .tree-depth-3 { padding-left: 42px; }
 .tree-depth-4 { padding-left: 54px; }
+
+/* Right detail panel close override (works at all breakpoints) */
+.right-panel-hidden {
+    transform: translateX(100%) !important;
+}

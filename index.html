@@ -61,7 +61,7 @@
                  The chevron-down opens a calendar/date picker for jumping to a
                  specific month/year. Not yet implemented. -->
             <div class="flex items-center space-x-2">
-                <span id="currentDateDisplay" class="font-bold text-base text-white tracking-wide">July 2094</span>
+                <span id="currentDateDisplay" class="font-bold text-base text-white tracking-wide">January 2024</span>
                 <i data-action="date-picker" class="fa-solid fa-chevron-down text-xs text-textMuted cursor-pointer hover:text-white"></i>
             </div>
 
@@ -105,7 +105,7 @@
             </div>
 
             <!-- Mobile: toggles the right detail panel drawer open/closed. Functional. -->
-            <button id="toggleRightPanel" class="lg:hidden text-textMuted hover:text-white p-1">
+            <button id="toggleRightPanel" class="text-textMuted hover:text-white p-1">
                 <i class="fa-solid fa-sliders text-lg"></i>
             </button>
         </div>
@@ -205,7 +205,7 @@
         </main>
 
         <!-- PANE 3: RIGHT DETAIL / EDIT PANEL -->
-        <aside id="rightPanel" class="w-80 lg:w-96 bg-darkPanel border-l border-darkBorder flex flex-col shrink-0 absolute lg:relative inset-y-0 right-0 z-30 transform translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out shadow-2xl lg:shadow-none">
+        <aside id="rightPanel" class="w-80 lg:w-96 bg-darkPanel border-l border-darkBorder flex flex-col shrink-0 absolute inset-y-0 right-0 z-30 transform translate-x-full transition-transform duration-200 ease-in-out shadow-2xl">
             
             <!-- Detail Panel Header -->
             <div class="h-12 px-4 border-b border-darkBorder flex items-center justify-between shrink-0 bg-darkPanelHeader">
