@@ -988,8 +988,79 @@ function openSearchOverlay() {
     showToast('Global search — not yet implemented');
 }
 
+// ---------------------------------------------------------------------------
+// Settings popup + theme toggle
+// ---------------------------------------------------------------------------
+// A small dropdown (gear icon in the navbar) with user preferences. The theme
+// toggle flips body.light-theme, which re-themes the entire UI via the CSS
+// custom properties in theme.css. The choice is persisted to localStorage.
+// ---------------------------------------------------------------------------
+const THEME_STORAGE_KEY = 'memento_theme';
+
+function applyTheme(theme) {
+    const isLight = theme === 'light';
+    document.body.classList.toggle('light-theme', isLight);
+
+    const toggle = document.getElementById('themeToggle');
+    if (toggle) {
+        toggle.classList.toggle('bg-accentBlue', isLight);
+        toggle.classList.toggle('bg-darkBorder', !isLight);
+        toggle.setAttribute('aria-checked', String(isLight));
+    }
+    const knob = document.getElementById('themeToggleKnob');
+    if (knob) {
+        knob.style.transform = isLight ? 'translateX(24px)' : 'translateX(0)';
+    }
+    const label = document.getElementById('themeLabel');
+    if (label) label.innerText = isLight ? 'Light' : 'Dark';
+}
+
+function setTheme(theme) {
+    localStorage.setItem(THEME_STORAGE_KEY, theme);
+    applyTheme(theme);
+}
+
+function initTheme() {
+    applyTheme(localStorage.getItem(THEME_STORAGE_KEY) === 'light' ? 'light' : 'dark');
+}
+
+function toggleTheme() {
+    const isLight = document.body.classList.contains('light-theme');
+    setTheme(isLight ? 'dark' : 'light');
+}
+
 function openSettings() {
-    showToast('Settings — not yet implemented');
+    const popup = document.getElementById('settingsPopup');
+    if (!popup) return;
+    popup.classList.toggle('hidden');
+}
+
+function closeSettings() {
+    const popup = document.getElementById('settingsPopup');
+    if (popup) popup.classList.add('hidden');
+}
+
+function setupSettings() {
+    const popup = document.getElementById('settingsPopup');
+    if (!popup) return;
+
+    const gear = document.querySelector('[data-action="settings"]');
+    if (gear) gear.addEventListener('click', openSettings);
+
+    const closeBtn = document.getElementById('btnCloseSettings');
+    if (closeBtn) closeBtn.addEventListener('click', closeSettings);
+
+    const toggle = document.getElementById('themeToggle');
+    if (toggle) toggle.addEventListener('click', toggleTheme);
+
+    // Close the popup when clicking outside it.
+    document.addEventListener('click', (e) => {
+        const isPopupClick = popup.contains(e.target);
+        const isGear = e.target.closest('[data-action="settings"]');
+        if (!isPopupClick && !isGear && !popup.classList.contains('hidden')) {
+            closeSettings();
+        }
+    });
 }
 
 function openUserMenu() {
@@ -1036,7 +1107,6 @@ function setupStubHandlers() {
 
     wire('[data-action="filter"]', openFilterMenu);
     wire('[data-action="search"]', openSearchOverlay);
-    wire('[data-action="settings"]', openSettings);
     wire('[data-action="user-menu"]', openUserMenu);
     wire('[data-action="date-picker"]', openDatePicker);
     wire('[data-action="shared-timeline"]', openSharedTimelineInfo);
@@ -1063,6 +1133,8 @@ window.onload = async function () {
     setupFormHandlers();
     setupNavigationControls();
     setupStubHandlers();
+    setupSettings();
+    initTheme();
 
     const initialItem = appData.items.find(item => item.type !== 'point') || appData.items[0];
     if (initialItem) {

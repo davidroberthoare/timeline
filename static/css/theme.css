@@ -373,3 +373,55 @@ body {
 .right-panel-hidden {
     transform: translateX(100%) !important;
 }
+
+/* ---------------------------------------------------------------------------
+   Light theme
+   Applied by toggling body.light-theme (see settings popup in app.js). The
+   whole UI — Tailwind utility colors and vis-timeline overrides — is driven by
+   the CSS custom properties below, so redefining them re-themes everything.
+   --------------------------------------------------------------------------- */
+body.light-theme {
+    --bg-rgb: 245 247 250;
+    --panel-rgb: 255 255 255;
+    --panel-header-rgb: 250 251 253;
+    --border-rgb: 226 232 240;
+    --text-primary-rgb: 30 41 59;
+    --text-muted-rgb: 100 116 139;
+    --accent-blue-rgb: 37 99 235;
+    --accent-teal-rgb: 13 148 136;
+    --accent-orange-rgb: 217 119 6;
+    --accent-purple-rgb: 147 51 234;
+    --accent-red-rgb: 220 38 38;
+    --grid-minor: #e2e8f0;
+    --grid-major: #cbd5e1;
+    --item-card-bg: #ffffff;
+    --item-card-border: #e2e8f0;
+    --scrollbar-thumb: #cbd5e1;
+    --scrollbar-thumb-hover: #94a3b8;
+}
+
+body.light-theme .vis-item {
+    color: #ffffff !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.15);
+}
+
+body.light-theme .vis-item.vis-selected {
+    box-shadow: 0 0 0 2px #ffffff, 0 4px 12px rgba(15, 23, 42, 0.25) !important;
+}
+
+body.light-theme .vis-tooltip {
+    background-color: #ffffff !important;
+    color: #1e293b !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.15) !important;
+}
+
+body.light-theme .timeline-photo-card {
+    background: var(--item-card-bg);
+    border: 1px solid var(--item-card-border);
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.1);
+}
+
+body.light-theme ::-webkit-scrollbar-track {
+    background: var(--bg-color);
+}

@@ -81,6 +81,36 @@
         </div>
     </header>
 
+    <!-- SETTINGS POPUP -->
+    <!-- Opens from the gear icon in the top navbar. Positioned under the icon,
+         right-aligned. Contains a light/dark theme toggle; other preferences
+         will be added here as they land. -->
+    <div id="settingsPopup" class="fixed top-16 right-4 z-50 w-72 bg-darkPanel border border-darkBorder rounded-xl shadow-2xl hidden overflow-hidden">
+        <div class="flex items-center justify-between px-4 py-2.5 border-b border-darkBorder bg-darkPanelHeader">
+            <span class="text-xs font-semibold text-textMuted uppercase tracking-wider">Settings</span>
+            <button id="btnCloseSettings" class="text-textMuted hover:text-white p-1 rounded">
+                <i class="fa-solid fa-xmark text-base"></i>
+            </button>
+        </div>
+        <div class="p-4 space-y-4">
+            <!-- Appearance -->
+            <div>
+                <label class="text-xs font-semibold text-textMuted block mb-2">Appearance</label>
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-2">
+                        <i class="fa-solid fa-circle-half-stroke text-textMuted text-sm"></i>
+                        <span class="text-sm text-textPrimary">Theme</span>
+                    </div>
+                    <!-- Functional: toggles body.light-theme and persists. -->
+                    <button id="themeToggle" class="relative w-12 h-6 rounded-full transition-colors duration-200 bg-darkBorder focus:outline-none" role="switch" aria-checked="false">
+                        <span id="themeToggleKnob" class="absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform duration-200"></span>
+                    </button>
+                </div>
+                <span id="themeLabel" class="text-[10px] text-textMuted mt-1 block">Dark</span>
+            </div>
+        </div>
+    </div>
+
     <!-- MAIN CONTENT SHELL -->
     <div class="flex-1 flex overflow-hidden relative">
 
