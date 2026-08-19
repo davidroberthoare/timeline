@@ -548,3 +548,19 @@ body.light-theme .timeline-photo-card {
 body.light-theme ::-webkit-scrollbar-track {
     background: var(--bg-color);
 }
+
+/* Form controls in the detail/new-item/anchor panels carry explicit
+   text-white utility classes from the dark POC. Rebind only native controls,
+   not buttons or colored timeline items. */
+body.light-theme input.text-white,
+body.light-theme select.text-white,
+body.light-theme textarea.text-white {
+    color: var(--text-primary) !important;
+}
+
+body.light-theme input.text-white::placeholder,
+body.light-theme select.text-white::placeholder,
+body.light-theme textarea.text-white::placeholder {
+    color: var(--text-muted) !important;
+    opacity: 1;
+}
