@@ -503,6 +503,15 @@ body.light-theme .vis-item.vis-point .vis-item-content {
     box-shadow: 0 2px 5px rgba(15, 23, 42, 0.14);
 }
 
+/* Dynamic category rules are injected after this stylesheet. Keep their
+   category background from leaking onto the outer point item; the label chip
+   and pseudo-element circle are the only visible marker surfaces. */
+body.light-theme .vis-item.vis-point[class*="cat-"] {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
 body.light-theme .vis-item.vis-point.marker-4f8cff { color: #2563eb !important; }
 body.light-theme .vis-item.vis-point.marker-61afef { color: #0284c7 !important; }
 body.light-theme .vis-item.vis-point.marker-7d9dff,
