@@ -23,6 +23,7 @@
     --accent-red: rgb(var(--accent-red-rgb));
     --grid-minor: #1f2333;
     --grid-major: #2b3046;
+    --vis-background-stripe: rgba(79, 140, 255, 0.08);
     --item-card-bg: #1e2230;
     --item-card-border: #33384f;
     --scrollbar-thumb: #282c3f;
@@ -40,6 +41,11 @@ body {
 .vis-timeline {
     border: none !important;
     background-color: var(--bg-color) !important;
+}
+/* Vertical highlight stripes behind items (vis-background). Themed so it
+   follows light/dark. */
+.vis-background {
+    background-color: var(--vis-background-stripe) !important;
 }
 .vis-panel.vis-center, .vis-panel.vis-left, .vis-panel.vis-right, .vis-panel.vis-top, .vis-panel.vis-bottom {
     border-color: var(--panel-border) !important;
@@ -394,6 +400,7 @@ body.light-theme {
     --accent-red-rgb: 220 38 38;
     --grid-minor: #e2e8f0;
     --grid-major: #cbd5e1;
+    --vis-background-stripe: rgba(37, 99, 235, 0.08);
     --item-card-bg: #ffffff;
     --item-card-border: #e2e8f0;
     --scrollbar-thumb: #cbd5e1;
@@ -406,7 +413,7 @@ body.light-theme .vis-item {
 }
 
 body.light-theme .vis-item.vis-selected {
-    box-shadow: 0 0 0 2px #ffffff, 0 4px 12px rgba(15, 23, 42, 0.25) !important;
+    box-shadow: 0 0 0 2px var(--accent-blue), 0 4px 12px rgba(15, 23, 42, 0.25) !important;
 }
 
 body.light-theme .vis-tooltip {
