@@ -113,33 +113,19 @@ body {
     background-color: transparent !important;
     border: none !important;
 }
-.memory-marker {
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    background-color: rgba(26, 29, 39, 0.9);
-    border: 2px solid var(--marker-color, #4f8cff);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 0 8px var(--marker-color, #4f8cff);
-    cursor: pointer;
-    transition: transform 0.2s;
+/* vis-timeline renders point items as an internal .vis-item.vis-dot element
+   (a small circle). We enlarge it and color it by the item's marker class so
+   memory markers are clearly visible on the timeline. */
+.vis-item.vis-dot {
+    width: 18px !important;
+    height: 18px !important;
+    border-radius: 50% !important;
+    border-width: 3px !important;
 }
-.memory-marker:hover {
-    transform: scale(1.25);
-}
-.memory-marker-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background-color: var(--marker-color, #4f8cff);
-}
-
-.memory-marker.marker-blue { --marker-color: var(--accent-blue); }
-.memory-marker.marker-teal { --marker-color: var(--accent-teal); }
-.memory-marker.marker-orange { --marker-color: var(--accent-orange); }
-.memory-marker.marker-purple { --marker-color: var(--accent-purple); }
+.vis-item.vis-dot.marker-blue { border-color: var(--accent-blue) !important; }
+.vis-item.vis-dot.marker-teal { border-color: var(--accent-teal) !important; }
+.vis-item.vis-dot.marker-orange { border-color: var(--accent-orange) !important; }
+.vis-item.vis-dot.marker-purple { border-color: var(--accent-purple) !important; }
 
 /* Thumbnail Attached Card Style */
 .timeline-photo-card {

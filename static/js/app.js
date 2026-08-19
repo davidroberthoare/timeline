@@ -400,22 +400,19 @@ function initTimeline() {
     });
 }
 
-// Builds the vis-timeline item object (with a rendering template) for a source
-// item. Point/memory markers render as a ringed .memory-marker dot; range items
-// with a thumbnail render as a .timeline-photo-card. These rendered items are
-// the interactive timeline blocks described above.
+// Builds the vis-timeline item object for a source item. Point/memory markers
+// get a marker color class (coloring the internal .vis-item.vis-dot); range
+// items with a thumbnail render as a .timeline-photo-card via their template.
+// These rendered items are the interactive timeline blocks described above.
 function prepareTimelineItem(item) {
     const copy = { ...item };
 
     // Render memory point markers
+    // vis-timeline draws point items using its own internal .vis-item.vis-dot
+    // element (styled in theme.css), not a custom template. We add a marker
+    // color class to the item's className so the dot is colored by category.
     if (item.isMemoryMarker || item.type === 'point') {
-        copy.template = function (itemData) {
-            return `
-                <div class="memory-marker ${markerColorClass(itemData.color)}">
-                    <div class="memory-marker-dot"></div>
-                </div>
-            `;
-        };
+        copy.className = `${copy.className || ''} ${markerColorClass(item.color)}`.trim();
         return copy;
     }
 
