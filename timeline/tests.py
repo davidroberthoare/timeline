@@ -66,10 +66,41 @@ def test_seed_root_creates_personal_timeline(db):
     assert timeline.items.count() == 93
     # Point markers pick up their category color.
     point = timeline.items.filter(is_memory_marker=True, category_id="ppl-mom").first()
-    assert point and point.color == "#f5a623"
+    assert point and point.color == "#14b8a6"
+    # Category colors are now differentiated, not all one hue per branch.
+    colors = set(timeline.categories.values_list("color", flat=True))
+    assert len(colors) >= 12
     # Idempotent under --if-empty.
     call_command("seed_root", "--username", "root", "--if-empty")
     assert timeline.items.count() == 93
+
+
+def test_importer_auto_assigns_distinct_child_colors(db):
+    from timeline.importer import import_dataset
+    from timeline.models import Category as Cat, Group as Grp, Item as Itm, Timeline as T
+
+    timeline = T.objects.create(name="Auto", slug="auto")
+    data = {
+        "categories": [
+            {"id": "root", "label": "Root", "color": "#4f8cff", "parent_id": None, "icon": "folder"},
+            {"id": "a", "label": "A", "color": "#4f8cff", "parent_id": "root", "icon": "folder"},
+            {"id": "b", "label": "B", "color": "#4f8cff", "parent_id": "root", "icon": "folder"},
+            {"id": "c", "label": "C", "color": "#4f8cff", "parent_id": "root", "icon": "folder"},
+            {"id": "c1", "label": "C1", "color": "#ff0000", "parent_id": "c", "icon": "folder"},
+        ],
+        "groups": [],
+        "items": [],
+    }
+    import_dataset(timeline, data)
+    colors = {c.id: c.color for c in Cat.objects.filter(timeline=timeline)}
+    assert colors["root"] == "#4f8cff"
+    # Auto-assigned children differ from the parent and from each other.
+    assert colors["a"] != "#4f8cff"
+    assert colors["b"] != "#4f8cff"
+    assert colors["c"] != "#4f8cff"
+    assert len({colors["a"], colors["b"], colors["c"]}) == 3
+    # Explicitly colored child is preserved.
+    assert colors["c1"] == "#ff0000"
 
 
 # --- auth -------------------------------------------------------------------
