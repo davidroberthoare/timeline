@@ -1,0 +1,11 @@
+services:
+  web:
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.dev
+    volumes:
+      - .:/app
+    command: >
+      sh -c "pip install -q -r requirements-dev.txt &&
+             python manage.py migrate --noinput &&
+             python manage.py seed_demo --if-empty &&
+             python manage.py runserver 0.0.0.0:8000"

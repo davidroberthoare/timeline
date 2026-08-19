@@ -1,15 +1,16 @@
 // ---------------------------------------------------------------------------
-// Timeline POC application logic
+// Timeline application logic
 // ---------------------------------------------------------------------------
-// State is held in-memory in `appData` and mirrored to localStorage under
-// STORAGE_KEY. All mutations flow through saveData() (create/update/delete),
-// plus render/refresh calls to keep the category tree, timeline, and detail
-// panel in sync. This layer is the seam that a future Django/API backend will
-// replace: fetch() calls to read/write items, categories, groups, people,
-// media, tags, and relative anchors.
+// State lives in `appData`, loaded once from the django-ninja API (see api.js)
+// via GET /api/timelines/{id}/full. All mutations call the API (POST/PATCH/
+// DELETE) and update the in-memory copy + vis-timeline DataSets from the
+// response. Optimistic-locking: PATCH sends `version`; a 409 means the item
+// was edited elsewhere and the UI reloads.
 //
 // Global state:
-//   appData                 - the full data set { categories, groups, items }
+//   appData                 - the loaded timeline { categories, groups, items,
+//                              people, tags }
+//   activeTimelineId        - currently active timeline scope id
 //   timeline                - the vis.Timeline instance
 //   timelineGroups/Items    - vis.DataSet wrappers for the timeline
 //   selectedItemId          - id of the item shown in the detail panel
@@ -24,10 +25,11 @@ let timelineItems = null;
 let selectedItemId = null;
 let selectedCategoryId = null;
 let activeCategoryVisibility = {};
-let expandedTreeNodes = new Set(['family', 'family-maternal', 'career', 'career-creative', 'hobbies']);
+let expandedTreeNodes = new Set([]);
+let activeTimelineId = null;
 
-const STORAGE_KEY = 'memento_timeline_poc_data';
 const DEFAULT_START_DATE = '2024-01-01';
+const SCOPE_STORAGE_KEY = 'memento_active_timeline_id';
 
 function escapeHtml(value) {
     return String(value ?? '').replace(/[&<>"']/g, character => ({
@@ -55,24 +57,8 @@ function markerColorClass(color) {
     return `marker-${hex.replace(/[^a-f0-9]/g, '')}`;
 }
 
-function cloneInitialData() {
-    return JSON.parse(JSON.stringify(INITIAL_DATA));
-}
-
-function isDataSet(value) {
-    return value && Array.isArray(value.categories) && Array.isArray(value.groups) && Array.isArray(value.items);
-}
-
 function categoryClassName(categoryId) {
     return `cat-${classToken(categoryId)}`;
-}
-
-function nextRecordId(prefix, records) {
-    let index = 1;
-    while (records.some(record => record.id === `${prefix}${index}`)) {
-        index += 1;
-    }
-    return `${prefix}${index}`;
 }
 
 function addDays(value, days) {
@@ -81,38 +67,66 @@ function addDays(value, days) {
     return dateOnly(date);
 }
 
-// Seed browser storage from the bundled dataset on first load.
-function loadData() {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    let parsed = null;
-
-    if (saved) {
-        try {
-            parsed = JSON.parse(saved);
-        } catch(e) {
-            parsed = null;
-        }
+// Returns the full-size URL of the item's first media (or placeholder).
+function mediaUrl(item) {
+    if (item && item.media && item.media.length) {
+        const m = item.media[0];
+        return m.url || m.thumbnail_url || m;
     }
+    return 'https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=600&q=80';
+}
 
-    appData = isDataSet(parsed) ? parsed : cloneInitialData();
-    if (!isDataSet(parsed)) saveData();
+// Returns a thumbnail-friendly URL for the item's first media.
+function mediaThumb(item) {
+    if (item && item.media && item.media.length) {
+        const m = item.media[0];
+        return m.thumbnail_url || m.url || m;
+    }
+    return '';
+}
 
-    // Initialize all categories as visible
+function handleApiError(error) {
+    if (error.status === 401) {
+        window.location.href = '/accounts/login/';
+        return;
+    }
+    if (error.status === 409) {
+        showToast('This item was modified by someone else. Reloading…', 'error');
+        setTimeout(() => window.location.reload(), 1200);
+        return;
+    }
+    showToast(error.message || 'Request failed', 'error');
+}
+
+// Load the timeline scope list into the sidebar select and remember the active one.
+async function loadTimelineScopes() {
+    const timelines = await API.fetchTimelines();
+    const select = document.getElementById('timelineScopeSelect');
+    select.innerHTML = timelines.map(t => `
+        <option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>
+    `).join('');
+
+    const stored = localStorage.getItem(SCOPE_STORAGE_KEY);
+    const preferred = stored && timelines.some(t => t.id === stored) ? stored : timelines[0]?.id;
+    activeTimelineId = preferred || null;
+    if (preferred) select.value = preferred;
+    return timelines;
+}
+
+// Load the full dataset for the active timeline from the API.
+async function loadData() {
+    if (!activeTimelineId) {
+        appData = { categories: [], groups: [], items: [], people: [], tags: [] };
+        return;
+    }
+    appData = await API.fetchTimelineFull(activeTimelineId);
+
+    // Initialize all categories as visible.
     appData.categories.forEach(c => {
         if (activeCategoryVisibility[c.id] === undefined) {
             activeCategoryVisibility[c.id] = true;
         }
     });
-}
-
-function saveData() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
-}
-
-function resetLocalData() {
-    if (!window.confirm('Reset all local timeline data to the demo dataset?')) return;
-    localStorage.removeItem(STORAGE_KEY);
-    window.location.reload();
 }
 
 // Count items belonging to a category or any of its subcategories
@@ -134,22 +148,15 @@ function getDescendantCategoryIds(pId) {
 
 // Renders the category tree into #categoryTreeContainer. Each generated node
 // row carries the following interactive controls (all functional):
-//   .tree-item-hover   - clicking the row selects the category (selectedCategoryId),
-//                        toggles its expanded state, re-renders the tree, and
-//                        highlights the category's items (highlightCategoryItems).
-//   .tree-toggle       - the chevron icon expands/collapses the node's children
-//                        without selecting it.
-//   .cat-checkbox      - toggles visibility of the category and its descendants
-//                        (toggleCategoryVisibility -> updateTimelineGroupVisibility).
-// The rendered tree is recreated on every render; listeners are attached after
-// innerHTML is set below.
+//   .tree-item-hover   - click selects the category, toggles expand/collapse,
+//                        re-renders the tree, and highlights the category's items.
+//   .tree-toggle       - chevron expands/collapses the node's children.
+//   .cat-checkbox      - toggles visibility of the category and its descendants.
 function renderCategoryTree(filterQuery = '') {
     const container = document.getElementById('categoryTreeContainer');
     container.innerHTML = '';
 
     const query = filterQuery.trim().toLowerCase();
-
-    // Group categories by parent
     const roots = appData.categories.filter(c => c.parent_id === null);
 
     function buildNodeHTML(cat, depth = 0) {
@@ -160,7 +167,6 @@ function renderCategoryTree(filterQuery = '') {
         const isExpanded = expandedTreeNodes.has(cat.id) || query.length > 0;
         const isSelected = selectedCategoryId === cat.id;
 
-        // Match filter query
         const matchesSelf = cat.label.toLowerCase().includes(query);
         const descendantCatIds = getDescendantCategoryIds(cat.id);
         const matchesChild = appData.categories
@@ -185,8 +191,8 @@ function renderCategoryTree(filterQuery = '') {
                 <div class="tree-depth-${depth} flex items-center justify-between py-1.5 px-2 rounded-lg tree-item-hover transition cursor-pointer ${isSelected ? 'tree-node-selected' : ''}"
                      data-cat-id="${escapeHtml(cat.id)}">
                     <div class="flex items-center space-x-2 truncate min-w-0 flex-1">
-                        ${hasChildren ? 
-                            `<i class="fa-solid fa-chevron-right text-[10px] text-textMuted transition-transform duration-150 tree-toggle ${isExpanded ? 'rotate-90' : ''}" data-cat-id="${cat.id}"></i>` : 
+                        ${hasChildren ?
+                            `<i class="fa-solid fa-chevron-right text-[10px] text-textMuted transition-transform duration-150 tree-toggle ${isExpanded ? 'rotate-90' : ''}" data-cat-id="${cat.id}"></i>` :
                             `<span class="w-2.5"></span>`
                         }
                         <i class="fa-regular ${folderIcon} text-xs"></i>
@@ -195,7 +201,7 @@ function renderCategoryTree(filterQuery = '') {
                     </div>
                     <div class="flex items-center space-x-2 shrink-0 ml-2">
                         <span class="w-2.5 h-2.5 rounded-full category-color-dot cat-color-${classToken(cat.id)}"></span>
-                        <input type="checkbox" class="cat-checkbox rounded border-darkBorder bg-darkBg text-accentBlue focus:ring-0 cursor-pointer" 
+                        <input type="checkbox" class="cat-checkbox rounded border-darkBorder bg-darkBg text-accentBlue focus:ring-0 cursor-pointer"
                             data-cat-id="${escapeHtml(cat.id)}" ${isChecked ? 'checked' : ''}>
                     </div>
                 </div>
@@ -206,19 +212,17 @@ function renderCategoryTree(filterQuery = '') {
 
     container.innerHTML = roots.map(root => buildNodeHTML(root, 0)).join('');
 
-    // Add Event Listeners for Tree Interaction
     container.querySelectorAll('.tree-item-hover').forEach(row => {
         row.addEventListener('click', (e) => {
             const catId = row.getAttribute('data-cat-id');
             selectedCategoryId = catId;
-            
-            // Toggle expand/collapse if has children
+
             if (expandedTreeNodes.has(catId)) {
                 expandedTreeNodes.delete(catId);
             } else {
                 expandedTreeNodes.add(catId);
             }
-            
+
             renderCategoryTree(document.getElementById('categorySearchInput').value);
             highlightCategoryItems(catId);
         });
@@ -259,13 +263,11 @@ function highlightCategoryItems(catId) {
     descendantCatIds.push(catId);
 
     const matchingItems = appData.items.filter(i => descendantCatIds.includes(i.category_id));
-    
+
     if (matchingItems.length > 0 && timeline) {
-        // Focus timeline on first matching item
         const targetDate = matchingItems[0].start;
         timeline.moveTo(targetDate, { animation: { duration: 400, easingFunction: 'easeInOutQuad' } });
-        
-        // Highlight item visually in vis-timeline
+
         timeline.setSelection(matchingItems.map(i => i.id));
         if (matchingItems[0].id) {
             populateDetailPanel(matchingItems[0].id);
@@ -277,7 +279,6 @@ function highlightCategoryItems(catId) {
 function toggleCategoryVisibility(catId, visible) {
     activeCategoryVisibility[catId] = visible;
 
-    // Also toggle children recursively
     function markChildren(pId, v) {
         appData.categories.filter(c => c.parent_id === pId).forEach(c => {
             activeCategoryVisibility[c.id] = v;
@@ -287,29 +288,21 @@ function toggleCategoryVisibility(catId, visible) {
     markChildren(catId, visible);
 
     renderCategoryTree(document.getElementById('categorySearchInput').value);
-
-    // Filter groups in vis-timeline
     updateTimelineGroupVisibility();
     updateActiveFiltersCounter();
 }
 
 function updateTimelineGroupVisibility() {
-    // Determine active categories including parent-child inheritance
     const updatedGroups = appData.groups.map(g => {
         const catId = g.category_id;
         const isVisible = activeCategoryVisibility[catId] !== false;
-        return {
-            id: g.id,
-            content: g.content,
-            visible: isVisible
-        };
+        return { id: g.id, content: g.content, visible: isVisible };
     });
 
     if (timelineGroups) {
         timelineGroups.update(updatedGroups);
     }
 
-        // Keep item filtering for lanes containing items from multiple categories.
     if (timelineItems) {
         const updatedItems = appData.items.map(item => {
             const isVisible = activeCategoryVisibility[item.category_id] !== false;
@@ -341,7 +334,6 @@ function updateActiveFiltersCounter() {
 function initTimeline() {
     const container = document.getElementById('visualization');
 
-    // Convert dataset items with custom HTML templates
     const processedItems = appData.items.map(item => prepareTimelineItem(item));
 
     timelineGroups = new vis.DataSet(appData.groups);
@@ -375,9 +367,8 @@ function initTimeline() {
 
     timeline = new vis.Timeline(container, timelineItems, timelineGroups, options);
 
-    // Handle Selection Event -> Populate Right Panel
-    // Clicking a timeline item selects it, populates the detail panel, and opens
-    // the right panel. Functional.
+    // Clicking a timeline item selects it, populates the detail panel, opens
+    // the right panel.
     timeline.on('select', function (properties) {
         if (properties.items.length > 0) {
             selectedItemId = properties.items[0];
@@ -386,44 +377,41 @@ function initTimeline() {
         }
     });
 
-    // Handle Drag/Drop update
-    // Dragging/resizing a timeline item updates its start/end dates in appData
-    // and persists to localStorage. Functional.
-    timeline.on('itemchanged', function (item) {
+    // Dragging/resizing a timeline item updates its dates via the API.
+    timeline.on('itemchanged', async function (item) {
         const existing = appData.items.find(i => i.id === item.id);
-        if (existing) {
-            existing.start = dateOnly(item.start);
-            if (item.end) existing.end = dateOnly(item.end);
-            saveData();
-            if (selectedItemId === item.id) {
-                populateDetailPanel(selectedItemId);
-            }
+        if (!existing) return;
+        try {
+            const updated = await API.updateItem(item.id, {
+                version: existing.version,
+                start: dateOnly(item.start),
+                ...(item.end ? { end: dateOnly(item.end) } : {})
+            });
+            Object.assign(existing, updated);
+            if (selectedItemId === item.id) populateDetailPanel(selectedItemId);
+        } catch (error) {
+            handleApiError(error);
         }
     });
 }
 
 // Builds the vis-timeline item object for a source item. Point/memory markers
-// get a marker color class (coloring the internal .vis-item.vis-dot); range
-// items with a thumbnail render as a .timeline-photo-card via their template.
-// These rendered items are the interactive timeline blocks described above.
+// get a marker color class; range items with a thumbnail render as a
+// .timeline-photo-card via their template.
 function prepareTimelineItem(item) {
     const copy = { ...item };
 
-    // Render memory point markers
-    // vis-timeline draws point items using its own internal .vis-item.vis-dot
-    // element (styled in theme.css), not a custom template. We add a marker
-    // color class to the item's className so the dot is colored by category.
     if (item.isMemoryMarker || item.type === 'point') {
         copy.className = `${copy.className || ''} ${markerColorClass(item.color)}`.trim();
         return copy;
     }
 
-    // Render photo attached cards on timeline if item has thumbnail
     if (item.hasThumbnail && item.media && item.media.length > 0) {
+        const thumb = mediaThumb(item);
         copy.template = function (itemData) {
             return `
                 <div class="timeline-photo-card">
-                    <img src="${escapeHtml(itemData.media[0])}" alt="Photo">
+                    <img src="${escapeHtml(thumb)}" alt="Photo">
                     <div class="title">${escapeHtml(itemData.content)}</div>
                 </div>
             `;
@@ -440,7 +428,7 @@ function tooltipTemplate(itemData) {
     }
 
     const thumbnail = itemData.media && itemData.media.length > 0
-        ? `<img class="tooltip-thumbnail" src="${escapeHtml(itemData.media[0])}" alt="">`
+        ? `<img class="tooltip-thumbnail" src="${escapeHtml(mediaThumb(itemData))}" alt="">`
         : '';
     const dates = `${escapeHtml(itemData.start)}${itemData.end ? ` to ${escapeHtml(itemData.end)}` : ''}`;
     return `<div class="tooltip-preview">${thumbnail}<span><strong>${title}</strong><br>${dates}</span></div>`;
@@ -476,7 +464,6 @@ function populateDetailPanel(itemId) {
 
     document.getElementById('detailEndDateField').classList.toggle('hidden', item.type === 'point');
 
-    // Category badge
     const cat = appData.categories.find(c => c.id === item.category_id);
     const badge = document.getElementById('detailBadgeCategory');
     if (cat) {
@@ -487,22 +474,14 @@ function populateDetailPanel(itemId) {
         badge.className = 'detail-category-badge text-[10px] font-bold px-2 py-0.5 rounded-full bg-accentBlue text-white uppercase tracking-wider';
     }
 
-    // Hero image preview
-    const heroImg = document.getElementById('detailHeroImage');
-    if (item.media && item.media.length > 0) {
-        heroImg.src = item.media[0];
-    } else {
-        heroImg.src = "https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=600&q=80";
-    }
+    document.getElementById('detailHeroImage').src = mediaUrl(item);
 
-    // Populate Relative Anchors Chips
     renderRelativeAnchorChips(item);
+    renderMediaLibrary(item);
+    renderRelatedPeople(item);
+    renderTags(item);
 }
 
-// Renders the relative-date anchor chips for a selected item into
-// #relativeAnchorsContainer. Each chip (functional) shows the relation and the
-// referenced item's title, with an X button (.btn-remove-chip) that removes the
-// anchor and persists.
 function renderRelativeAnchorChips(item) {
     const container = document.getElementById('relativeAnchorsContainer');
     container.innerHTML = '';
@@ -514,16 +493,16 @@ function renderRelativeAnchorChips(item) {
         return;
     }
 
-    anchors.forEach((anc, idx) => {
-        const targetItem = appData.items.find(i => i.id === anc.anchor_item_id);
-        const targetLabel = targetItem ? targetItem.content : anc.anchor_item_id;
+    anchors.forEach(anchor => {
+        const targetItem = appData.items.find(i => i.id === anchor.anchor_item_id);
+        const targetLabel = targetItem ? targetItem.content : anchor.anchor_item_id;
 
         const chip = document.createElement('div');
         chip.className = "flex items-center space-x-1.5 bg-accentBlue/20 border border-accentBlue/40 text-accentBlue px-2.5 py-1 rounded-full text-xs";
         chip.innerHTML = `
             <i class="fa-solid fa-link text-[10px]"></i>
-            <span><strong>${escapeHtml(anc.relation)}</strong> "${escapeHtml(targetLabel)}"</span>
-            <button class="ml-1 text-textMuted hover:text-white btn-remove-chip" data-index="${idx}">
+            <span><strong>${escapeHtml(anchor.relation)}</strong> "${escapeHtml(targetLabel)}"</span>
+            <button class="ml-1 text-textMuted hover:text-white btn-remove-chip" data-anchor-id="${escapeHtml(anchor.id)}">
                 <i class="fa-solid fa-xmark"></i>
             </button>
         `;
@@ -531,13 +510,106 @@ function renderRelativeAnchorChips(item) {
     });
 
     container.querySelectorAll('.btn-remove-chip').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            const idx = parseInt(btn.getAttribute('data-index'));
-            item.relative_anchors.splice(idx, 1);
-            saveData();
-            renderRelativeAnchorChips(item);
+        btn.addEventListener('click', async (e) => {
+            const anchorId = btn.getAttribute('data-anchor-id');
+            try {
+                await API.deleteAnchor(anchorId);
+                item.relative_anchors = (item.relative_anchors || []).filter(a => a.id !== anchorId);
+                renderRelativeAnchorChips(item);
+            } catch (error) {
+                handleApiError(error);
+            }
         });
     });
+}
+
+function renderMediaLibrary(item) {
+    const grid = document.getElementById('mediaLibraryGrid');
+    grid.innerHTML = '';
+
+    (item.media || []).forEach((media, idx) => {
+        const tile = document.createElement('div');
+        const url = media.thumbnail_url || media.url;
+        const isVideo = media.kind === 'video';
+        const isAudio = media.kind === 'audio';
+        tile.className = "relative rounded-lg overflow-hidden border border-darkBorder h-20 bg-darkBg flex items-center justify-center";
+        if (isVideo) {
+            tile.innerHTML = `
+                <img src="${escapeHtml(url)}" class="w-full h-full object-cover opacity-60">
+                <i class="fa-solid fa-play text-white text-lg absolute"></i>
+            `;
+        } else if (isAudio) {
+            tile.innerHTML = `<i class="fa-solid fa-music text-lg text-textMuted"></i>`;
+        } else if (url) {
+            tile.innerHTML = `<img src="${escapeHtml(url)}" class="w-full h-full object-cover">`;
+        } else {
+            tile.innerHTML = `<i class="fa-solid fa-file text-lg text-textMuted"></i>`;
+        }
+        const removeBtn = document.createElement('button');
+        removeBtn.className = "absolute top-1 right-1 w-5 h-5 rounded-full bg-black/60 hover:bg-accentRed/80 text-white text-[9px] flex items-center justify-center";
+        removeBtn.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+        removeBtn.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            if (!window.confirm('Remove this media item?')) return;
+            try {
+                await API.deleteMedia(media.id);
+                item.media = (item.media || []).filter(m => m.id !== media.id);
+                renderMediaLibrary(item);
+                refreshTimelineItem(item);
+            } catch (error) {
+                handleApiError(error);
+            }
+        });
+        tile.appendChild(removeBtn);
+        grid.appendChild(tile);
+    });
+
+    if ((item.media || []).length === 0) {
+        grid.innerHTML = `<span class="col-span-3 text-[10px] text-textMuted italic text-center py-6">No media attached</span>`;
+    }
+}
+
+function renderRelatedPeople(item) {
+    const container = document.getElementById('relatedPeopleContainer');
+    container.innerHTML = '';
+
+    const people = item.people || [];
+    if (people.length === 0) {
+        container.innerHTML = `<span class="text-xs text-textMuted italic">No related people</span>`;
+        return;
+    }
+    people.forEach(person => {
+        const chip = document.createElement('div');
+        chip.className = "flex items-center space-x-1.5 bg-darkBg px-2.5 py-1 rounded-full border border-darkBorder";
+        chip.innerHTML = `
+            <img src="${escapeHtml(person.avatar_url || 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=60&q=80')}" class="w-5 h-5 rounded-full object-cover">
+            <span class="text-xs text-textPrimary">${escapeHtml(person.name)}</span>
+        `;
+        container.appendChild(chip);
+    });
+}
+
+function renderTags(item) {
+    const container = document.getElementById('tagsContainer');
+    container.innerHTML = '';
+
+    const tags = item.tags || [];
+    if (tags.length === 0) {
+        container.innerHTML = `<span class="text-xs text-textMuted italic">No tags</span>`;
+        return;
+    }
+    tags.forEach(label => {
+        const chip = document.createElement('span');
+        chip.className = "text-xs bg-darkBg border border-darkBorder px-2.5 py-1 rounded-md text-textMuted";
+        chip.innerText = `#${label}`;
+        container.appendChild(chip);
+    });
+}
+
+function refreshTimelineItem(item) {
+    if (timelineItems && timelineItems.get(item.id)) {
+        timelineItems.update(prepareTimelineItem(item));
+    }
 }
 
 function updateNewItemTypeFields() {
@@ -564,7 +636,6 @@ function openNewItemModal() {
 function addItemToTimeline(item) {
     appData.items.push(item);
     timelineItems.add(prepareTimelineItem(item));
-    saveData();
     renderCategoryTree(document.getElementById('categorySearchInput').value);
     updateTimelineGroupVisibility();
     updateActiveFiltersCounter();
@@ -574,7 +645,7 @@ function addItemToTimeline(item) {
     timeline.setSelection([item.id]);
 }
 
-function createNewItem() {
+async function createNewItem() {
     const type = document.getElementById('newItemType').value;
     const title = document.getElementById('newItemTitle').value.trim() || (type === 'point' ? 'Memory Marker' : 'New life event');
     const start = document.getElementById('newItemStart').value;
@@ -592,89 +663,85 @@ function createNewItem() {
         return;
     }
 
-    const item = {
-        id: nextRecordId(type === 'point' ? 'm' : 'i', appData.items),
-        group: groupId,
+    const payload = {
+        timeline: activeTimelineId,
+        group: groupId || null,
         type,
+        category: categoryId,
+        title,
         start,
-        content: title,
-        category_id: categoryId,
-        className: categoryClassName(categoryId),
-        location: '',
-        description: document.getElementById('newItemDescription').value.trim(),
-        media: [],
-        relative_anchors: []
+        ...(type === 'range' ? { end, time: '12:00' } : { is_memory_marker: true, color: category?.color || '#4f8cff' }),
+        description: document.getElementById('newItemDescription').value.trim()
     };
 
-    if (type === 'range') {
-        item.end = end;
-        item.time = '12:00';
-    } else {
-        item.isMemoryMarker = true;
-        item.color = category?.color || '#4f8cff';
+    try {
+        const item = await API.createItem(payload);
+        addItemToTimeline(item);
+        document.getElementById('itemModal').classList.add('hidden');
+    } catch (error) {
+        handleApiError(error);
     }
-
-    addItemToTimeline(item);
-    document.getElementById('itemModal').classList.add('hidden');
 }
 
-function duplicateSelectedItem() {
+async function duplicateSelectedItem() {
     const source = appData.items.find(item => item.id === selectedItemId);
     if (!source) return;
 
-    const copy = {
-        ...source,
-        id: nextRecordId(source.type === 'point' ? 'm' : 'i', appData.items),
-        content: `${source.content || 'Untitled item'} (Copy)`,
-        media: [...(source.media || [])],
-        relative_anchors: []
+    const shiftedStart = addDays(source.start, 1);
+    const payload = {
+        timeline: activeTimelineId,
+        type: source.type,
+        category: source.category_id,
+        group: source.group || null,
+        title: `${source.content || 'Untitled item'} (Copy)`,
+        start: shiftedStart,
+        ...(source.type === 'range' && source.end ? { end: addDays(source.end, 1) } : {}),
+        ...(source.type === 'point' ? { is_memory_marker: true, color: source.color } : {}),
+        description: source.description || ''
     };
-    if (copy.type === 'range' && copy.end) {
-        copy.start = addDays(source.start, 1);
-        copy.end = addDays(source.end, 1);
-    } else {
-        copy.start = addDays(source.start, 1);
-    }
 
-    addItemToTimeline(copy);
+    try {
+        const item = await API.createItem(payload);
+        addItemToTimeline(item);
+    } catch (error) {
+        handleApiError(error);
+    }
 }
 
 function setupFormHandlers() {
-    // Save item changes
-    document.getElementById('btnSaveItem').addEventListener('click', () => {
+    document.getElementById('btnSaveItem').addEventListener('click', async () => {
         if (!selectedItemId) return;
 
         const item = appData.items.find(i => i.id === selectedItemId);
-        if (item) {
-            const start = document.getElementById('detailStartDate').value;
-            const end = document.getElementById('detailEndDate').value || start;
-            if (!start || (item.type === 'range' && end < start)) {
-                window.alert('Enter a valid date range before saving.');
-                return;
-            }
+        if (!item) return;
 
-            item.content = document.getElementById('detailTitle').value;
-            item.category_id = document.getElementById('detailCategory').value;
-            item.className = categoryClassName(item.category_id);
-            item.start = start;
-            if (item.type === 'range') {
-                item.end = end;
-            }
-            item.time = document.getElementById('detailTime').value;
-            item.location = document.getElementById('detailLocation').value;
-            item.description = document.getElementById('detailDescription').value;
+        const start = document.getElementById('detailStartDate').value;
+        const end = document.getElementById('detailEndDate').value || start;
+        if (!start || (item.type === 'range' && end < start)) {
+            window.alert('Enter a valid date range before saving.');
+            return;
+        }
 
-            const category = appData.categories.find(i => i.id === item.category_id);
-            if (item.type === 'point' && category) item.color = category.color;
+        const categoryId = document.getElementById('detailCategory').value;
+        const payload = {
+            version: item.version,
+            title: document.getElementById('detailTitle').value,
+            category: categoryId,
+            start,
+            ...(item.type === 'range' ? { end } : {}),
+            time: document.getElementById('detailTime').value,
+            location: document.getElementById('detailLocation').value,
+            description: document.getElementById('detailDescription').value
+        };
 
-            // Re-render in timeline
-            timelineItems.update(prepareTimelineItem(item));
-            saveData();
+        try {
+            const updated = await API.updateItem(item.id, payload);
+            Object.assign(item, updated);
+            refreshTimelineItem(item);
             renderCategoryTree(document.getElementById('categorySearchInput').value);
             updateActiveFiltersCounter();
             populateDetailPanel(item.id);
 
-            // Temporary visual feedback
             const btn = document.getElementById('btnSaveItem');
             const origText = btn.innerText;
             btn.innerText = 'Saved!';
@@ -683,24 +750,28 @@ function setupFormHandlers() {
                 btn.innerText = origText;
                 btn.classList.replace('bg-accentTeal', 'bg-accentBlue');
             }, 1200);
+        } catch (error) {
+            handleApiError(error);
         }
     });
 
-    // Delete Item
-    document.getElementById('btnDeleteItem').addEventListener('click', () => {
+    document.getElementById('btnDeleteItem').addEventListener('click', async () => {
         if (!selectedItemId) return;
+        if (!window.confirm('Delete this event? This cannot be undone.')) return;
+
         const deletedItemId = selectedItemId;
-        appData.items = appData.items.filter(i => i.id !== selectedItemId);
-        appData.items.forEach(item => {
-            item.relative_anchors = (item.relative_anchors || []).filter(anchor => anchor.anchor_item_id !== deletedItemId);
-        });
-        timelineItems.remove(deletedItemId);
-        saveData();
-        selectedItemId = null;
-        renderCategoryTree(document.getElementById('categorySearchInput').value);
-        updateActiveFiltersCounter();
-        timeline.setSelection([]);
-        closeRightPanel();
+        try {
+            await API.deleteItem(deletedItemId);
+            appData.items = appData.items.filter(i => i.id !== deletedItemId);
+            timelineItems.remove(deletedItemId);
+            selectedItemId = null;
+            renderCategoryTree(document.getElementById('categorySearchInput').value);
+            updateActiveFiltersCounter();
+            timeline.setSelection([]);
+            closeRightPanel();
+        } catch (error) {
+            handleApiError(error);
+        }
     });
 
     document.getElementById('btnNewItem').addEventListener('click', openNewItemModal);
@@ -712,12 +783,36 @@ function setupFormHandlers() {
     document.getElementById('btnCancelNewItem').addEventListener('click', () => itemModal.classList.add('hidden'));
     document.getElementById('btnCreateItem').addEventListener('click', createNewItem);
 
-    // Add Relative Anchor Modal Logic
+    // Media upload.
+    const mediaInput = document.getElementById('mediaFileInput');
+    document.getElementById('btnUploadMedia').addEventListener('click', () => {
+        if (!selectedItemId) return;
+        mediaInput.click();
+    });
+    mediaInput.addEventListener('change', async () => {
+        const item = appData.items.find(i => i.id === selectedItemId);
+        if (!item || mediaInput.files.length === 0) return;
+        for (const file of mediaInput.files) {
+            const formData = new FormData();
+            formData.append('file', file);
+            try {
+                const media = await API.uploadMedia(item.id, formData);
+                item.media = [...(item.media || []), media];
+            } catch (error) {
+                handleApiError(error);
+                break;
+            }
+        }
+        mediaInput.value = '';
+        renderMediaLibrary(item);
+        refreshTimelineItem(item);
+    });
+
+    // Add Relative Anchor Modal Logic.
     const modal = document.getElementById('anchorModal');
     document.getElementById('btnAddAnchorChip').addEventListener('click', () => {
         if (!selectedItemId) return;
 
-        // Populate targets dropdown
         const select = document.getElementById('modalAnchorTarget');
         select.innerHTML = '';
         appData.items.filter(i => i.id !== selectedItemId).forEach(i => {
@@ -733,25 +828,30 @@ function setupFormHandlers() {
     document.getElementById('btnCloseAnchorModal').addEventListener('click', () => modal.classList.add('hidden'));
     document.getElementById('btnCancelAnchor').addEventListener('click', () => modal.classList.add('hidden'));
 
-    document.getElementById('btnConfirmAnchor').addEventListener('click', () => {
+    document.getElementById('btnConfirmAnchor').addEventListener('click', async () => {
         if (!selectedItemId) return;
         const item = appData.items.find(i => i.id === selectedItemId);
-        if (item) {
+        if (!item) return;
+
+        const payload = {
+            anchor_item: document.getElementById('modalAnchorTarget').value,
+            relation: document.getElementById('modalAnchorRelation').value,
+            offset_days: parseInt(document.getElementById('modalAnchorOffset').value) || 0
+        };
+
+        try {
+            const anchor = await API.createAnchor(item.id, payload);
             if (!item.relative_anchors) item.relative_anchors = [];
-            item.relative_anchors.push({
-                anchor_item_id: document.getElementById('modalAnchorTarget').value,
-                relation: document.getElementById('modalAnchorRelation').value,
-                offset_days: parseInt(document.getElementById('modalAnchorOffset').value) || 0
-            });
-            saveData();
+            item.relative_anchors.push(anchor);
             renderRelativeAnchorChips(item);
+        } catch (error) {
+            handleApiError(error);
         }
         modal.classList.add('hidden');
     });
 }
 
 function setupNavigationControls() {
-    // Panel sidebars toggles
     const leftSidebar = document.getElementById('leftSidebar');
     const rightPanel = document.getElementById('rightPanel');
 
@@ -769,9 +869,19 @@ function setupNavigationControls() {
         closeRightPanel();
     });
 
-    document.getElementById('btnResetData').addEventListener('click', resetLocalData);
+    document.getElementById('btnResetData').addEventListener('click', () => {
+        window.location.reload();
+    });
 
-    // Date Navigation Buttons
+    // Timeline scope switching: remember the selection and reload from the API.
+    document.getElementById('timelineScopeSelect').addEventListener('change', (e) => {
+        const timelineId = e.target.value;
+        if (timelineId) {
+            localStorage.setItem(SCOPE_STORAGE_KEY, timelineId);
+            window.location.reload();
+        }
+    });
+
     document.getElementById('btnPrevMonth').addEventListener('click', () => {
         if (!timeline) return;
         const range = timeline.getWindow();
@@ -805,7 +915,6 @@ function setupNavigationControls() {
         updateActiveFiltersCounter();
     });
 
-    // Tree controls & Search events
     document.getElementById('categorySearchInput').addEventListener('input', (e) => {
         renderCategoryTree(e.target.value);
     });
@@ -840,10 +949,6 @@ function closeRightPanel() {
 // ---------------------------------------------------------------------------
 // Toast notifications
 // ---------------------------------------------------------------------------
-// Lightweight, non-blocking feedback mechanism used across the UI. When the
-// app moves to a Django/API backend, notifications like "Saved", "Deleted",
-// and error/success messages should ideally be migrated to a proper toast
-// system, but for now this inline utility is sufficient.
 let toastTimer = null;
 
 function showToast(message, type = 'info') {
@@ -875,116 +980,54 @@ function showToast(message, type = 'info') {
 // ---------------------------------------------------------------------------
 // Stub functions for features that are not yet implemented
 // ---------------------------------------------------------------------------
-// These represent the intended behavior of UI elements that are currently
-// presentational only. Each shows a "not yet implemented" toast so the
-// interaction is clearly signposted. When the Django/API backend lands, these
-// stubs will be replaced with real implementations that call the API.
-
-// Top-right "Filter" icon (sliders). Intended to open a filter popover/drawer
-// for narrowing visible timeline items by category, tag, type, date range, or
-// contributor. Backend hook: GET/POST /api/filters (persisted filter presets).
 function openFilterMenu() {
     showToast('Filter menu — not yet implemented');
 }
 
-// Top-right "Search" icon (magnifier). Intended to open a global search overlay
-// across items, people, categories, and media. Backend hook: GET /api/search?q=.
 function openSearchOverlay() {
     showToast('Global search — not yet implemented');
 }
 
-// Top-right "Settings" icon (gear). Intended to open an app/account settings
-// drawer (profile, theme, notifications, data sync preferences).
-// Backend hook: GET/PATCH /api/user/settings.
 function openSettings() {
     showToast('Settings — not yet implemented');
 }
 
-// Top-right avatar. Intended to open a user menu (profile, account, logout).
-// Backend hook: GET /api/user/me, POST /api/auth/logout.
 function openUserMenu() {
     showToast('User profile menu — not yet implemented');
 }
 
-// Top-center date label chevron-down. Intended to open a calendar/date picker
-// for jumping the timeline window to a specific month/year.
 function openDatePicker() {
     showToast('Date picker — not yet implemented');
 }
 
-// "Shared Timeline" badge. Intended to indicate/select the collaborative scope
-// and show who is currently viewing/contributing. Backend hook: websocket
-// presence (Django Channels) + GET /api/timelines.
 function openSharedTimelineInfo() {
     showToast('Shared timeline info — not yet implemented');
 }
 
-// Left sidebar "Scope Selector" (timeline select). Intended to switch between
-// named timeline scopes (Primary Timeline, Family Archive, Career & Projects).
-// Backend hook: GET /api/timelines, GET /api/timelines/:id/items.
-function changeTimelineScope() {
-    showToast('Switch timeline scope — not yet implemented');
-}
-
-// Left sidebar second "Scope Selector" (lineage/contributor select). Intended
-// to switch between lineage views (e.g. JLShen Lineage vs All Contributors).
-// Backend hook: GET /api/lineages, GET /api/lineages/:id.
 function changeLineageScope() {
     showToast('Switch lineage scope — not yet implemented');
 }
 
-// Media Library "..." overflow button. Intended to open a menu of bulk actions
-// on the current item's media (upload, reorder, remove). Backend hook:
-// POST /api/items/:id/media, DELETE /api/media/:id.
 function openMediaLibraryMenu() {
     showToast('Media library actions — not yet implemented');
 }
 
-// Media Library photo thumbnail. Intended to open a full-size lightbox viewer.
-// Backend hook: GET /api/media/:id (original file).
-function openMediaPreview() {
-    showToast('Media preview — not yet implemented');
-}
-
-// Media Library video thumbnail (play icon). Intended to play the embedded
-// video in a lightbox/player. Backend hook: GET /api/media/:id (stream URL).
-function playMedia() {
-    showToast('Video playback — not yet implemented');
-}
-
-// Media Library "Audio note" tile. Intended to attach/play an audio note for
-// the item. Backend hook: POST /api/items/:id/media (audio), GET stream URL.
-function addAudioNote() {
-    showToast('Audio note — not yet implemented');
-}
-
-// "Related People" "+ Add" button. Intended to open a person-picker to attach
-// contributors to the item. Backend hook: GET /api/people, POST /api/items/:id/people.
 function addRelatedPerson() {
     showToast('Add related person — not yet implemented');
 }
 
-// "Related People" individual chips. Intended to open the person's profile or
-// allow removal from the item. Backend hook: GET /api/people/:id, DELETE /api/items/:id/people/:personId.
 function openRelatedPerson() {
     showToast('Open related person — not yet implemented');
 }
 
-// "Context Tags" chips. Intended to allow editing/removing tags on the item
-// (and possibly filtering by tag). Backend hook: GET/POST /api/items/:id/tags.
 function editContextTags() {
     showToast('Edit context tags — not yet implemented');
 }
 
-// Category color dots in the tree. Intended to open a color picker to change the
-// category color. Backend hook: PATCH /api/categories/:id (color).
 function changeCategoryColor() {
     showToast('Change category color — not yet implemented');
 }
 
-// Setup wiring for all currently non-functional interactive elements. Each
-// handler is a stub that fires a "not yet implemented" toast. These are the
-// features to implement in the next (Django/API) stage.
 function setupStubHandlers() {
     const wire = (selector, handler) => {
         const element = document.querySelector(selector);
@@ -997,34 +1040,30 @@ function setupStubHandlers() {
     wire('[data-action="user-menu"]', openUserMenu);
     wire('[data-action="date-picker"]', openDatePicker);
     wire('[data-action="shared-timeline"]', openSharedTimelineInfo);
-    wire('[data-action="timeline-scope"]', changeTimelineScope);
-    wire('[data-action="lineage-scope"]', changeLineageScope);
     wire('[data-action="media-menu"]', openMediaLibraryMenu);
-    wire('[data-action="media-preview"]', openMediaPreview);
-    wire('[data-action="media-play"]', playMedia);
-    wire('[data-action="media-audio"]', addAudioNote);
     wire('[data-action="add-person"]', addRelatedPerson);
-    wire('[data-action="related-person"]', openRelatedPerson);
     wire('[data-action="edit-tags"]', editContextTags);
 
-    // Select inputs (use change event, not click)
-    const scopeSelects = document.querySelectorAll('select[data-action]');
-    scopeSelects.forEach(select => {
-        select.addEventListener('change', () => {
-            const action = select.getAttribute('data-action');
-            if (action === 'timeline-scope') changeTimelineScope();
-            if (action === 'lineage-scope') changeLineageScope();
-        });
+    document.querySelectorAll('select[data-action="lineage-scope"]').forEach(select => {
+        select.addEventListener('change', changeLineageScope);
     });
 }
 
-window.onload = function() {
-    loadData();
+window.onload = async function () {
+    try {
+        await loadTimelineScopes();
+        await loadData();
+    } catch (error) {
+        handleApiError(error);
+        if (!appData) appData = { categories: [], groups: [], items: [], people: [], tags: [] };
+    }
+
     renderCategoryTree();
     initTimeline();
     setupFormHandlers();
     setupNavigationControls();
     setupStubHandlers();
+
     const initialItem = appData.items.find(item => item.type !== 'point') || appData.items[0];
     if (initialItem) {
         selectedItemId = initialItem.id;
@@ -1034,7 +1073,6 @@ window.onload = function() {
     }
     updateActiveFiltersCounter();
 
-    // Initial view focus
     setTimeout(() => {
         if (timeline) {
             timeline.moveTo('2025-01-01');

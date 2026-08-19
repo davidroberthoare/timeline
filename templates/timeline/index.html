@@ -1,30 +1,15 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Memento — Life Timeline POC</title>
-    
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="static/js/tailwind.config.js"></script>
+{% extends "base.html" %}
+{% load static %}
 
-    <!-- FontAwesome Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+{% block title %}Memento — Life Timeline{% endblock %}
 
-    <!-- vis-timeline standalone CSS & JS -->
-    <link rel="stylesheet" href="https://unpkg.com/vis-timeline@7.7.3/styles/vis-timeline-graph2d.min.css">
-    <script src="https://unpkg.com/vis-timeline@7.7.3/standalone/umd/vis-timeline-graph2d.min.js"></script>
-
-    <link rel="stylesheet" href="static/css/theme.css">
-</head>
-<body class="h-screen w-screen flex flex-col antialiased selection:bg-accentBlue selection:text-white">
+{% block body %}
 
     <!-- TOP NAVBAR -->
     <header class="h-14 bg-darkPanelHeader border-b border-darkBorder flex items-center justify-between px-4 shrink-0 z-20">
         <!-- Left Title & Brand -->
         <div class="flex items-center space-x-3">
-            <!-- Mobile: toggles the left sidebar drawer open/closed. Functional. -->
+            <!-- Mobile: toggles the left sidebar drawer open/closed. -->
             <button id="toggleLeftSidebar" class="md:hidden text-textMuted hover:text-white p-1">
                 <i class="fa-solid fa-bars text-lg"></i>
             </button>
@@ -35,9 +20,8 @@
                 <span class="font-bold text-lg text-white tracking-wide">Memento</span>
             </div>
 
-            <!-- Clickable badge indicating the shared/collaborative scope. Not yet
-                 implemented: should show collaborators/presence and switch scope.
-                 Backend hook: GET /api/timelines + Channels presence. -->
+            <!-- Clickable badge indicating the shared/collaborative scope.
+                 Backend hook: GET /api/timelines + Channels presence (deferred). -->
             <div data-action="shared-timeline" class="hidden lg:flex items-center space-x-1 ml-6 text-xs text-textMuted bg-darkBg px-3 py-1.5 rounded-full border border-darkBorder cursor-pointer hover:text-white">
                 <i class="fa-solid fa-users text-accentBlue mr-1"></i>
                 <span>Shared Timeline</span>
@@ -47,25 +31,19 @@
         <!-- Center Date Stepper Navigation -->
         <div class="flex items-center space-x-3">
             <div class="flex items-center bg-darkBg border border-darkBorder rounded-lg p-0.5">
-                <!-- Functional: move the timeline window back by half a window. -->
                 <button id="btnPrevMonth" class="px-2.5 py-1 text-textMuted hover:text-white hover:bg-darkBorder rounded transition">
                     <i class="fa-solid fa-chevron-left text-xs"></i>
                 </button>
-                <!-- Functional: move the timeline window forward by half a window. -->
                 <button id="btnNextMonth" class="px-2.5 py-1 text-textMuted hover:text-white hover:bg-darkBorder rounded transition">
                     <i class="fa-solid fa-chevron-right text-xs"></i>
                 </button>
             </div>
 
-            <!-- Current displayed month/year (updated by updateDateDisplay).
-                 The chevron-down opens a calendar/date picker for jumping to a
-                 specific month/year. Not yet implemented. -->
             <div class="flex items-center space-x-2">
                 <span id="currentDateDisplay" class="font-bold text-base text-white tracking-wide">January 2024</span>
                 <i data-action="date-picker" class="fa-solid fa-chevron-down text-xs text-textMuted cursor-pointer hover:text-white"></i>
             </div>
 
-            <!-- Functional: jumps the timeline window back to the default focus date. -->
             <button id="btnToday" class="hidden sm:block text-xs bg-darkBg hover:bg-darkBorder border border-darkBorder text-textMuted hover:text-white px-3 py-1.5 rounded-lg transition">
                 Today
             </button>
@@ -73,38 +51,30 @@
 
         <!-- Right Tools & User Profile -->
         <div class="flex items-center space-x-3">
-            <!-- Functional: resets all local (localStorage) timeline data to the
-                 bundled demo dataset and reloads. -->
-            <button id="btnResetData" class="hidden sm:flex items-center space-x-1.5 text-xs bg-accentBlue/10 hover:bg-accentBlue/20 text-accentBlue border border-accentBlue/30 px-3 py-1.5 rounded-lg transition" title="Reset local data to the demo dataset">
-                <i class="fa-solid fa-database"></i>
-                <span class="font-medium">Local data</span>
+            <!-- Reloads the current timeline data from the server. -->
+            <button id="btnResetData" class="hidden sm:flex items-center space-x-1.5 text-xs bg-accentBlue/10 hover:bg-accentBlue/20 text-accentBlue border border-accentBlue/30 px-3 py-1.5 rounded-lg transition" title="Reload data from the server">
+                <i class="fa-solid fa-rotate"></i>
+                <span class="font-medium">Reload</span>
             </button>
 
-            <!-- Filter icon: opens a filter popover/drawer (category, tag, type,
-                 date range, contributor). Not yet implemented.
-                 Backend hook: GET/POST /api/filters. -->
+            <!-- Filter icon. Backend hook: GET/POST /api/filters. -->
             <button data-action="filter" class="text-textMuted hover:text-white p-1.5 rounded-lg hover:bg-darkBg transition" title="Filter">
                 <i class="fa-solid fa-sliders text-sm"></i>
             </button>
-            <!-- Search icon: opens a global search overlay (items, people,
-                 categories, media). Not yet implemented.
-                 Backend hook: GET /api/search?q=. -->
+            <!-- Search icon. Backend hook: GET /api/search?q=. -->
             <button data-action="search" class="text-textMuted hover:text-white p-1.5 rounded-lg hover:bg-darkBg transition" title="Search">
                 <i class="fa-solid fa-magnifying-glass text-sm"></i>
             </button>
-            <!-- Settings icon: opens app/account settings. Not yet implemented.
-                 Backend hook: GET/PATCH /api/user/settings. -->
+            <!-- Settings icon. Backend hook: GET/PATCH /api/user/settings. -->
             <button data-action="settings" class="text-textMuted hover:text-white p-1.5 rounded-lg hover:bg-darkBg transition" title="Settings">
                 <i class="fa-solid fa-gear text-sm"></i>
             </button>
 
-            <!-- Clickable avatar: opens a user menu (profile, account, logout).
-                 Not yet implemented. Backend hook: GET /api/user/me. -->
+            <!-- Clickable avatar: opens a user menu. Backend hook: GET /api/user/me. -->
             <div data-action="user-menu" class="w-8 h-8 rounded-full overflow-hidden border border-accentBlue/50 cursor-pointer ml-1">
-                <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80" alt="Avatar" class="w-full h-full object-cover">
+                <img id="avatarImage" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80" alt="Avatar" class="w-full h-full object-cover">
             </div>
 
-            <!-- Mobile: toggles the right detail panel drawer open/closed. Functional. -->
             <button id="toggleRightPanel" class="text-textMuted hover:text-white p-1">
                 <i class="fa-solid fa-sliders text-lg"></i>
             </button>
@@ -116,30 +86,21 @@
 
         <!-- PANE 1: LEFT SIDEBAR (Category Treeview) -->
         <aside id="leftSidebar" class="w-64 bg-darkPanel border-r border-darkBorder flex flex-col shrink-0 absolute lg:relative inset-y-0 left-0 z-30 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out shadow-2xl lg:shadow-none">
-            <!-- Sidebar Header / Selectors -->
             <div class="p-3 border-b border-darkBorder space-y-2">
                 <div class="text-xs font-semibold uppercase tracking-wider text-textMuted px-1 mb-1">Scope Selector</div>
-                <!-- Timeline scope select: switches between named timeline scopes
-                     (Primary Timeline, Family Archive, Career & Projects). Not yet
-                     implemented. Backend hook: GET /api/timelines. -->
-                <select data-action="timeline-scope" class="w-full bg-darkBg border border-darkBorder text-xs text-textPrimary rounded-lg p-2 focus:outline-none focus:border-accentBlue">
-                    <option>J0000+ Primary Timeline</option>
-                    <option>Family Archive</option>
-                    <option>Career & Projects</option>
-                </select>
-                <!-- Lineage/contributor scope select: switches between lineage views
-                     (JLShen Lineage vs All Contributors). Not yet implemented.
+                <!-- Timeline scope select: switches between named timeline scopes.
+                     Populated from GET /api/timelines; on change loads the scope. -->
+                <select id="timelineScopeSelect" data-action="timeline-scope" class="w-full bg-darkBg border border-darkBorder text-xs text-textPrimary rounded-lg p-2 focus:outline-none focus:border-accentBlue"></select>
+                <!-- Lineage scope select (JLShen Lineage vs All Contributors).
                      Backend hook: GET /api/lineages. -->
                 <select data-action="lineage-scope" class="w-full bg-darkBg border border-darkBorder text-xs text-textPrimary rounded-lg p-2 focus:outline-none focus:border-accentBlue">
                     <option>JLShen Lineage</option>
                     <option>All Contributors</option>
                 </select>
 
-                <!-- Tree Controls & Quick Search -->
                 <div class="pt-1">
                     <div class="relative">
                         <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-2.5 text-xs text-textMuted"></i>
-                        <!-- Functional: filters the category tree by the entered text. -->
                         <input type="text" id="categorySearchInput" placeholder="Filter categories..." class="w-full bg-darkBg border border-darkBorder text-xs text-white rounded-lg pl-7 pr-2 py-1.5 focus:outline-none focus:border-accentBlue placeholder:text-textMuted/60">
                     </div>
                 </div>
@@ -147,57 +108,38 @@
                 <div class="flex items-center justify-between text-[11px] pt-1 px-0.5">
                     <span class="text-textMuted font-medium">Category Tree</span>
                     <div class="space-x-2">
-                        <!-- Functional: expands every node in the category tree. -->
                         <button id="btnExpandAllTree" class="text-accentBlue hover:underline">Expand</button>
                         <span class="text-darkBorder">|</span>
-                        <!-- Functional: collapses every node in the category tree. -->
                         <button id="btnCollapseAllTree" class="text-textMuted hover:text-white">Collapse</button>
                     </div>
                 </div>
             </div>
 
-            <!-- Categories Tree Container -->
-            <!-- Rendered dynamically by renderCategoryTree(). Each node row is
-                 interactive: click selects/expands the category and highlights its
-                 items; the chevron toggles expand/collapse; the checkbox toggles
-                 visibility of that category and its descendants. -->
             <div class="flex-1 overflow-y-auto p-2 space-y-1" id="categoryTreeContainer">
-                <!-- Treeview will be rendered dynamically -->
+                <!-- Treeview rendered dynamically -->
             </div>
 
-            <!-- Sidebar Footer Status -->
             <div class="p-3 border-t border-darkBorder text-xs text-textMuted flex items-center justify-between">
                 <div>
-                    <!-- Functional: live count of visible categories vs total. -->
                     <span>Categories: <strong id="activeFiltersCount" class="text-white">All</strong></span>
-                    <!-- Functional: live count of visible items vs total. -->
                     <div class="text-[10px] text-textMuted/80 mt-0.5" id="visibleItemsCount">Showing all items</div>
                 </div>
-                <!-- Functional: marks all categories visible and re-renders. -->
                 <button id="btnResetFilters" class="text-accentBlue hover:underline text-[11px]">Reset</button>
             </div>
         </aside>
 
         <!-- PANE 2: CENTER TIMELINE CANVAS -->
         <main class="flex-1 flex flex-col bg-darkBg overflow-hidden relative">
-            <!-- Timeline Container -->
-            <!-- vis-timeline instance rendered by initTimeline(). Range blocks and
-                 point markers are clickable (select -> detail panel), draggable to
-                 change dates (itemchanged -> saveData). -->
             <div id="visualization" class="w-full h-full"></div>
-            
-            <!-- Floating Timeline Control Overlay -->
+
             <div class="absolute bottom-4 left-4 z-10 flex items-center space-x-2 bg-darkPanel/90 backdrop-blur-md border border-darkBorder p-1.5 rounded-xl shadow-xl">
-                <!-- Functional: zooms the timeline in. -->
                 <button id="btnZoomIn" class="p-2 hover:bg-darkBg text-textMuted hover:text-white rounded-lg transition" title="Zoom In">
                     <i class="fa-solid fa-plus text-xs"></i>
                 </button>
-                <!-- Functional: zooms the timeline out. -->
                 <button id="btnZoomOut" class="p-2 hover:bg-darkBg text-textMuted hover:text-white rounded-lg transition" title="Zoom Out">
                     <i class="fa-solid fa-minus text-xs"></i>
                 </button>
                 <div class="w-px h-4 bg-darkBorder"></div>
-                <!-- Functional: fits the timeline window to all visible items. -->
                 <button id="btnFitAll" class="px-2.5 py-1 hover:bg-darkBg text-textMuted hover:text-white text-xs rounded-lg transition font-medium">
                     Fit View
                 </button>
@@ -206,185 +148,113 @@
 
         <!-- PANE 3: RIGHT DETAIL / EDIT PANEL -->
         <aside id="rightPanel" class="w-80 lg:w-96 bg-darkPanel border-l border-darkBorder flex flex-col shrink-0 absolute inset-y-0 right-0 z-30 transform translate-x-full transition-transform duration-200 ease-in-out shadow-2xl">
-            
-            <!-- Detail Panel Header -->
+
             <div class="h-12 px-4 border-b border-darkBorder flex items-center justify-between shrink-0 bg-darkPanelHeader">
                 <span class="text-xs font-semibold text-textMuted uppercase tracking-wider">Event Details</span>
                 <div class="flex items-center space-x-2">
-                    <!-- Functional: opens the "New Timeline Item" modal to create a
-                         range event or point/memory marker. -->
                     <button id="btnNewItem" class="text-xs bg-accentTeal/20 hover:bg-accentTeal/30 text-accentTeal border border-accentTeal/40 font-medium px-3 py-1 rounded-md transition">
                         <i class="fa-solid fa-plus mr-1"></i> New
                     </button>
-                    <!-- Functional: saves edits to the currently selected item to
-                         localStorage and re-renders it on the timeline. -->
                     <button id="btnSaveItem" class="text-xs bg-accentBlue hover:bg-blue-600 text-white font-medium px-3 py-1 rounded-md transition shadow">
                         Save
                     </button>
-                    <!-- Functional: closes the right detail panel (mobile drawer). -->
                     <button id="btnCloseRightPanel" class="text-textMuted hover:text-white p-1 rounded">
                         <i class="fa-solid fa-xmark text-base"></i>
                     </button>
                 </div>
             </div>
 
-            <!-- Panel Content Area -->
             <div class="flex-1 overflow-y-auto p-4 space-y-5" id="detailForm">
-                
-                <!-- Hero Photo Preview -->
-                <!-- Displays the selected item's primary media; populated by
-                     populateDetailPanel(). -->
+
                 <div class="relative rounded-xl overflow-hidden border border-darkBorder bg-darkBg h-44 group">
                     <img id="detailHeroImage" src="https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=600&q=80" alt="Media preview" class="w-full h-full object-cover">
                     <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent flex items-end p-3">
-                        <!-- Functional (read-only): badge showing the selected item's
-                             category; styled via category color classes. -->
                         <span id="detailBadgeCategory" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-accentTeal text-white uppercase tracking-wider">
                             Maternal Line
                         </span>
                     </div>
                 </div>
 
-                <!-- Title & Category -->
                 <div class="space-y-1">
-                    <!-- Functional: editable title of the selected item. -->
                     <input type="text" id="detailTitle" value="Grand Canyon Trip" class="w-full bg-darkBg border border-darkBorder text-base font-bold text-white rounded-lg p-2.5 focus:outline-none focus:border-accentBlue" placeholder="Item Title">
-                    <!-- Functional: changes the selected item's category; updates the
-                         badge, timeline className, and marker color on save. -->
                     <select id="detailCategory" class="w-full bg-darkBg border border-darkBorder text-xs text-textPrimary rounded-lg p-2 focus:outline-none focus:border-accentBlue">
                         <!-- Populated dynamically -->
                     </select>
                 </div>
 
-                <!-- Date, Time, Location Bar -->
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     <div class="bg-darkBg p-2 rounded-lg border border-darkBorder">
-                        <!-- Functional: editable start date of the selected item. -->
                         <div class="text-[10px] text-textMuted uppercase font-semibold">Start Date</div>
                         <input type="date" id="detailStartDate" class="w-full bg-transparent text-xs text-white focus:outline-none mt-0.5">
                     </div>
                     <div id="detailEndDateField" class="bg-darkBg p-2 rounded-lg border border-darkBorder">
-                        <!-- Functional: editable end date (range items only; hidden for
-                             point items via populateDetailPanel()). -->
                         <div class="text-[10px] text-textMuted uppercase font-semibold">End Date</div>
                         <input type="date" id="detailEndDate" class="w-full bg-transparent text-xs text-white focus:outline-none mt-0.5">
                     </div>
                     <div class="bg-darkBg p-2 rounded-lg border border-darkBorder">
-                        <!-- Functional: editable time of day for the selected item. -->
                         <div class="text-[10px] text-textMuted uppercase font-semibold">Time</div>
                         <input type="text" id="detailTime" value="19:00" class="w-full bg-transparent text-xs text-white focus:outline-none mt-0.5">
                     </div>
                     <div class="bg-darkBg p-2 rounded-lg border border-darkBorder">
-                        <!-- Functional: editable location string for the selected item. -->
                         <div class="text-[10px] text-textMuted uppercase font-semibold">Location</div>
                         <input type="text" id="detailLocation" value="11,004 W" class="w-full bg-transparent text-xs text-white focus:outline-none mt-0.5">
                     </div>
                 </div>
 
-                <!-- Description -->
                 <div class="space-y-1">
                     <label class="text-xs font-semibold text-textMuted">Description</label>
-                    <!-- Functional: editable description/notes for the selected item. -->
                     <textarea id="detailDescription" rows="3" class="w-full bg-darkBg border border-darkBorder text-xs text-textPrimary rounded-lg p-2.5 focus:outline-none focus:border-accentBlue resize-none" placeholder="Add detailed context or notes..."></textarea>
                 </div>
 
-                <!-- Relative Date Chips Section (Reserved per Spec §7) -->
                 <div class="space-y-2">
                     <div class="flex items-center justify-between">
                         <label class="text-xs font-semibold text-textMuted">Relative Date Anchors</label>
-                        <!-- Functional: opens the anchor modal to add a relative-date
-                             anchor referencing another item. -->
                         <button id="btnAddAnchorChip" class="text-[11px] text-accentBlue hover:underline flex items-center space-x-1">
                             <i class="fa-solid fa-plus"></i>
                             <span>Add Anchor</span>
                         </button>
                     </div>
                     <div id="relativeAnchorsContainer" class="flex flex-wrap gap-1.5 p-2 bg-darkBg border border-darkBorder rounded-lg min-h-[42px] items-center">
-                        <!-- Chips dynamically rendered by renderRelativeAnchorChips().
-                             Each chip has an X button to remove the anchor. -->
+                        <!-- Chips rendered dynamically -->
                     </div>
                 </div>
 
-                <!-- Media Library Grid -->
                 <div class="space-y-2">
                     <div class="flex items-center justify-between">
                         <label class="text-xs font-semibold text-textMuted">Media Library</label>
-                        <!-- Overflow menu for bulk media actions (upload, reorder,
-                             remove). Not yet implemented.
-                             Backend hook: POST /api/items/:id/media. -->
                         <button data-action="media-menu" class="text-xs text-textMuted hover:text-white"><i class="fa-solid fa-ellipsis"></i></button>
                     </div>
                     <div class="grid grid-cols-3 gap-2" id="mediaLibraryGrid">
-                        <!-- Clickable photo thumbnail: opens full-size lightbox.
-                             Not yet implemented. Backend hook: GET /api/media/:id. -->
-                        <div data-action="media-preview" class="relative rounded-lg overflow-hidden border border-darkBorder h-20 group cursor-pointer">
-                            <img src="https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=200&q=80" class="w-full h-full object-cover">
-                        </div>
-                        <!-- Clickable video thumbnail (play icon): plays the embedded
-                             video in a lightbox. Not yet implemented.
-                             Backend hook: GET stream URL. -->
-                        <div data-action="media-play" class="relative rounded-lg overflow-hidden border border-darkBorder h-20 group cursor-pointer bg-black/40 flex items-center justify-center">
-                            <img src="https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=200&q=80" class="w-full h-full object-cover opacity-60">
-                            <i class="fa-solid fa-play text-white text-lg absolute"></i>
-                        </div>
-                        <!-- Clickable "Audio note" tile: attach/play an audio note.
-                             Not yet implemented. Backend hook: POST /api/items/:id/media. -->
-                        <div data-action="media-audio" class="relative rounded-lg overflow-hidden border border-darkBorder h-20 bg-darkBg flex flex-col items-center justify-center p-2 text-textMuted hover:text-white cursor-pointer border-dashed">
-                            <i class="fa-solid fa-music text-base mb-1"></i>
-                            <span class="text-[9px]">Audio note</span>
-                        </div>
+                        <!-- Media thumbnails rendered dynamically; upload handled by
+                             POST /api/items/:id/media -->
                     </div>
+                    <button id="btnUploadMedia" class="w-full text-xs bg-darkBg border border-dashed border-darkBorder text-textMuted hover:text-white hover:border-accentBlue/50 rounded-lg py-2 transition">
+                        <i class="fa-solid fa-upload mr-1"></i> Upload Media
+                    </button>
+                    <input type="file" id="mediaFileInput" class="hidden" accept="image/*,video/*,audio/*" multiple>
                 </div>
 
-                <!-- Related People -->
                 <div class="space-y-2">
                     <div class="flex items-center justify-between">
                         <label class="text-xs font-semibold text-textMuted">Related People</label>
-                        <!-- Opens a person-picker to attach contributors to the item.
-                             Not yet implemented.
-                             Backend hook: GET /api/people, POST /api/items/:id/people. -->
                         <button data-action="add-person" class="text-xs text-accentBlue hover:underline">+ Add</button>
                     </div>
-                    <!-- Related-person chips. Each chip is clickable to open the
-                         person's profile / remove them. Not yet implemented.
-                         Backend hook: GET /api/people/:id. -->
-                    <div class="flex items-center space-x-3" id="relatedPeopleContainer">
-                        <div data-action="related-person" class="flex items-center space-x-1.5 bg-darkBg px-2.5 py-1 rounded-full border border-darkBorder cursor-pointer hover:border-accentBlue/50">
-                            <img src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=60&q=80" class="w-5 h-5 rounded-full object-cover">
-                            <span class="text-xs text-textPrimary">From...</span>
-                        </div>
-                        <div data-action="related-person" class="flex items-center space-x-1.5 bg-darkBg px-2.5 py-1 rounded-full border border-darkBorder cursor-pointer hover:border-accentBlue/50">
-                            <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=60&q=80" class="w-5 h-5 rounded-full object-cover">
-                            <span class="text-xs text-textPrimary">LSc</span>
-                        </div>
-                        <div data-action="related-person" class="flex items-center space-x-1.5 bg-darkBg px-2.5 py-1 rounded-full border border-darkBorder cursor-pointer hover:border-accentBlue/50">
-                            <img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=60&q=80" class="w-5 h-5 rounded-full object-cover">
-                            <span class="text-xs text-textPrimary">Links</span>
-                        </div>
+                    <div class="flex flex-wrap items-center gap-1.5" id="relatedPeopleContainer">
+                        <!-- Person chips rendered dynamically -->
                     </div>
                 </div>
 
-                <!-- Context Tags -->
                 <div class="space-y-2">
                     <label class="text-xs font-semibold text-textMuted">Context Tags</label>
-                    <!-- Tags container. Chips are clickable to edit/remove tags (and
-                         potentially filter). Not yet implemented.
-                         Backend hook: GET/POST /api/items/:id/tags. -->
                     <div class="flex flex-wrap gap-1.5" id="tagsContainer">
-                        <span data-action="edit-tags" class="text-xs bg-darkBg border border-darkBorder px-2.5 py-1 rounded-md text-textMuted cursor-pointer hover:border-accentBlue/50">#travel</span>
-                        <span data-action="edit-tags" class="text-xs bg-darkBg border border-darkBorder px-2.5 py-1 rounded-md text-textMuted cursor-pointer hover:border-accentBlue/50">#family</span>
-                        <span data-action="edit-tags" class="text-xs bg-darkBg border border-darkBorder px-2.5 py-1 rounded-md text-textMuted cursor-pointer hover:border-accentBlue/50">#canyon</span>
+                        <!-- Tag chips rendered dynamically -->
                     </div>
                 </div>
 
-                <!-- Action Footer -->
                 <div class="pt-4 border-t border-darkBorder flex justify-between">
-                    <!-- Functional: deletes the selected item from the dataset and
-                         timeline (also cleans up relative-anchor references). -->
                     <button id="btnDeleteItem" class="text-xs text-accentRed hover:bg-accentRed/10 border border-accentRed/30 px-3 py-1.5 rounded-lg transition">
                         <i class="fa-solid fa-trash mr-1"></i> Delete Event
                     </button>
-                    <!-- Functional: duplicates the selected item with a new id. -->
                     <button id="btnDuplicateItem" class="text-xs text-textMuted hover:text-white bg-darkBg border border-darkBorder px-3 py-1.5 rounded-lg transition">
                         Duplicate
                     </button>
@@ -396,28 +266,22 @@
     </div>
 
     <!-- ANCHOR SELECTION MODAL -->
-    <!-- Used to add a relative-date anchor to the selected item. Functional
-         (writes to item.relative_anchors and persists). -->
     <div id="anchorModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
         <div class="bg-darkPanel border border-darkBorder rounded-xl max-w-md w-full p-4 space-y-4 shadow-2xl">
             <div class="flex justify-between items-center border-b border-darkBorder pb-2">
                 <h3 class="font-bold text-white text-sm">Add Relative Anchor</h3>
-                <!-- Functional: closes the anchor modal. -->
                 <button id="btnCloseAnchorModal" class="text-textMuted hover:text-white"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            
+
             <div class="space-y-3">
                 <div>
                     <label class="text-xs text-textMuted block mb-1">Target Item Anchor</label>
-                    <!-- Functional: dropdown of other items to anchor against,
-                         populated dynamically when the modal opens. -->
                     <select id="modalAnchorTarget" class="w-full bg-darkBg border border-darkBorder text-xs text-white rounded-lg p-2.5">
                         <!-- Populated dynamically -->
                     </select>
                 </div>
                 <div>
                     <label class="text-xs text-textMuted block mb-1">Relation</label>
-                    <!-- Functional: relation type (before/after/same time as). -->
                     <select id="modalAnchorRelation" class="w-full bg-darkBg border border-darkBorder text-xs text-white rounded-lg p-2.5">
                         <option value="before">Before</option>
                         <option value="after">After</option>
@@ -426,36 +290,28 @@
                 </div>
                 <div>
                     <label class="text-xs text-textMuted block mb-1">Offset (Days)</label>
-                    <!-- Functional: numeric day offset from the anchor item. -->
                     <input type="number" id="modalAnchorOffset" value="0" class="w-full bg-darkBg border border-darkBorder text-xs text-white rounded-lg p-2.5">
                 </div>
             </div>
 
             <div class="flex justify-end space-x-2 pt-2">
-                <!-- Functional: closes the anchor modal without saving. -->
                 <button id="btnCancelAnchor" class="px-3 py-1.5 text-xs text-textMuted hover:text-white bg-darkBg border border-darkBorder rounded-lg">Cancel</button>
-                <!-- Functional: adds the anchor chip to the item and persists. -->
                 <button id="btnConfirmAnchor" class="px-3 py-1.5 text-xs bg-accentBlue text-white font-medium rounded-lg hover:bg-blue-600">Add Chip</button>
             </div>
         </div>
     </div>
 
     <!-- NEW ITEM MODAL -->
-    <!-- Used to create a new range event or point/memory marker. Functional
-         (createNewItem -> addItemToTimeline). -->
     <div id="itemModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
         <div class="bg-darkPanel border border-darkBorder rounded-xl max-w-md w-full p-4 space-y-4 shadow-2xl">
             <div class="flex justify-between items-center border-b border-darkBorder pb-2">
                 <h3 class="font-bold text-white text-sm">New Timeline Item</h3>
-                <!-- Functional: closes the new-item modal. -->
                 <button id="btnCloseItemModal" class="text-textMuted hover:text-white"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
             <div class="space-y-3">
                 <div>
                     <label class="text-xs text-textMuted block mb-1">Type</label>
-                    <!-- Functional: chooses range vs point; hides/shows the End Date
-                         field accordingly. -->
                     <select id="newItemType" class="w-full bg-darkBg border border-darkBorder text-xs text-white rounded-lg p-2.5">
                         <option value="range">Range event</option>
                         <option value="point">Point / memory marker</option>
@@ -463,48 +319,42 @@
                 </div>
                 <div>
                     <label class="text-xs text-textMuted block mb-1">Title</label>
-                    <!-- Functional: title of the new item. -->
                     <input type="text" id="newItemTitle" placeholder="New life event" class="w-full bg-darkBg border border-darkBorder text-xs text-white rounded-lg p-2.5">
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                     <div>
                         <label class="text-xs text-textMuted block mb-1">Start Date</label>
-                        <!-- Functional: start date of the new item. -->
                         <input type="date" id="newItemStart" class="w-full bg-darkBg border border-darkBorder text-xs text-white rounded-lg p-2.5">
                     </div>
                     <div id="newItemEndField">
                         <label class="text-xs text-textMuted block mb-1">End Date</label>
-                        <!-- Functional: end date (range items only). -->
                         <input type="date" id="newItemEnd" class="w-full bg-darkBg border border-darkBorder text-xs text-white rounded-lg p-2.5">
                     </div>
                 </div>
                 <div>
                     <label class="text-xs text-textMuted block mb-1">Category</label>
-                    <!-- Functional: category for the new item (drives color/class). -->
                     <select id="newItemCategory" class="w-full bg-darkBg border border-darkBorder text-xs text-white rounded-lg p-2.5"></select>
                 </div>
                 <div>
                     <label class="text-xs text-textMuted block mb-1">Timeline Lane</label>
-                    <!-- Functional: timeline group/lane for the new item. -->
                     <select id="newItemGroup" class="w-full bg-darkBg border border-darkBorder text-xs text-white rounded-lg p-2.5"></select>
                 </div>
                 <div>
                     <label class="text-xs text-textMuted block mb-1">Description</label>
-                    <!-- Functional: description for the new item. -->
                     <textarea id="newItemDescription" rows="3" placeholder="Add context or notes..." class="w-full bg-darkBg border border-darkBorder text-xs text-white rounded-lg p-2.5 resize-none"></textarea>
                 </div>
             </div>
 
             <div class="flex justify-end space-x-2 pt-2">
-                <!-- Functional: closes the new-item modal without creating. -->
                 <button id="btnCancelNewItem" class="px-3 py-1.5 text-xs text-textMuted hover:text-white bg-darkBg border border-darkBorder rounded-lg">Cancel</button>
-                <!-- Functional: creates the item and adds it to the dataset/timeline. -->
                 <button id="btnCreateItem" class="px-3 py-1.5 text-xs bg-accentBlue text-white font-medium rounded-lg hover:bg-blue-600">Create Item</button>
             </div>
         </div>
     </div>
 
-    <script src="static/js/data.js"></script>
-    <script src="static/js/app.js"></script>
-</body>
-</html>
+{% endblock %}
+
+{% block scripts %}
+    <script src="{% static 'js/api.js' %}"></script>
+    <script src="{% static 'js/app.js' %}"></script>
+{% endblock %}
