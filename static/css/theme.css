@@ -405,6 +405,20 @@ body.light-theme {
     --item-card-border: #e2e8f0;
     --scrollbar-thumb: #cbd5e1;
     --scrollbar-thumb-hover: #94a3b8;
+
+    /* Rebind the derived aliases as well. vis-timeline uses these aliases,
+       while Tailwind utilities read the raw RGB variables directly. */
+    --bg-color: rgb(var(--bg-rgb));
+    --panel-bg: rgb(var(--panel-rgb));
+    --panel-header: rgb(var(--panel-header-rgb));
+    --panel-border: rgb(var(--border-rgb));
+    --text-primary: rgb(var(--text-primary-rgb));
+    --text-muted: rgb(var(--text-muted-rgb));
+    --accent-blue: rgb(var(--accent-blue-rgb));
+    --accent-teal: rgb(var(--accent-teal-rgb));
+    --accent-orange: rgb(var(--accent-orange-rgb));
+    --accent-purple: rgb(var(--accent-purple-rgb));
+    --accent-red: rgb(var(--accent-red-rgb));
 }
 
 body.light-theme .vis-item {
