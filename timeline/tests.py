@@ -55,6 +55,23 @@ def test_seed_demo_if_empty_is_idempotent(demo_timeline):
     assert Item.objects.count() == 49
 
 
+def test_seed_root_creates_personal_timeline(db):
+    from timeline.models import Timeline as T
+
+    root = User.objects.create_superuser(username="root", email="root@example.com", password="pw")
+    call_command("seed_root", "--username", "root")
+    timeline = T.objects.get(id="root-timeline")
+    assert timeline.owner == root
+    assert timeline.categories.count() == 27
+    assert timeline.items.count() == 93
+    # Point markers pick up their category color.
+    point = timeline.items.filter(is_memory_marker=True, category_id="ppl-mom").first()
+    assert point and point.color == "#f5a623"
+    # Idempotent under --if-empty.
+    call_command("seed_root", "--username", "root", "--if-empty")
+    assert timeline.items.count() == 93
+
+
 # --- auth -------------------------------------------------------------------
 
 

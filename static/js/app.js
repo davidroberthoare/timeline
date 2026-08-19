@@ -57,6 +57,55 @@ function markerColorClass(color) {
     return `marker-${hex.replace(/[^a-f0-9]/g, '')}`;
 }
 
+// Darken a #rrggbb hex color by the given fraction (0..1). Returns the
+// original string if it can't be parsed.
+function darkenColor(color, fraction) {
+    const hex = String(color || '').replace('#', '');
+    if (!/^[0-9a-fA-F]{6}$/.test(hex)) return color;
+    const value = parseInt(hex, 16);
+    const r = Math.round(((value >> 16) & 255) * (1 - fraction));
+    const g = Math.round(((value >> 8) & 255) * (1 - fraction));
+    const b = Math.round((value & 255) * (1 - fraction));
+    return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
+}
+
+// Generates per-category color rules from the loaded dataset and injects them
+// as a <style> block. Category colors are stored in the DB and can change, so
+// they can't live only in the static theme.css. Both dark and light variants
+// are emitted; the light ones are scoped to body.light-theme.
+function injectCategoryStyles() {
+    const existing = document.getElementById('categoryDynamicStyles');
+    if (existing) existing.remove();
+
+    const rules = [];
+    const seenMarkers = new Set();
+
+    (appData.categories || []).forEach(category => {
+        const token = classToken(category.id);
+        const color = category.color || '#4f8cff';
+        const dark = darkenColor(color, 0.4);
+        const marker = `marker-${color.replace('#', '').toLowerCase()}`;
+
+        rules.push(`.vis-item.cat-${token}{background-color:${color}!important;border-color:${color}!important;}`);
+        rules.push(`body.light-theme .vis-item.cat-${token}{background-color:${dark}!important;border-color:${dark}!important;}`);
+        rules.push(`.category-color-dot.cat-color-${token}{background-color:${color};}`);
+        rules.push(`body.light-theme .category-color-dot.cat-color-${token}{background-color:${dark};}`);
+        rules.push(`.detail-category-badge.cat-color-${token}{background-color:${color};}`);
+        rules.push(`body.light-theme .detail-category-badge.cat-color-${token}{background-color:${dark};}`);
+
+        if (!seenMarkers.has(marker)) {
+            seenMarkers.add(marker);
+            rules.push(`.vis-item.vis-dot.${marker}{border-color:${color};}`);
+            rules.push(`body.light-theme .vis-item.vis-point.${marker}{color:${dark}!important;}`);
+        }
+    });
+
+    const style = document.createElement('style');
+    style.id = 'categoryDynamicStyles';
+    style.textContent = rules.join('\n');
+    document.head.appendChild(style);
+}
+
 function categoryClassName(categoryId) {
     return `cat-${classToken(categoryId)}`;
 }
@@ -1129,6 +1178,7 @@ window.onload = async function () {
     }
 
     renderCategoryTree();
+    injectCategoryStyles();
     initTimeline();
     setupFormHandlers();
     setupNavigationControls();
