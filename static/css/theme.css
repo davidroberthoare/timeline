@@ -387,10 +387,10 @@ body {
    the CSS custom properties below, so redefining them re-themes everything.
    --------------------------------------------------------------------------- */
 body.light-theme {
-    --bg-rgb: 245 247 250;
+    --bg-rgb: 248 250 252;
     --panel-rgb: 255 255 255;
     --panel-header-rgb: 250 251 253;
-    --border-rgb: 226 232 240;
+    --border-rgb: 203 213 225;
     --text-primary-rgb: 30 41 59;
     --text-muted-rgb: 100 116 139;
     --accent-blue-rgb: 37 99 235;
@@ -398,9 +398,9 @@ body.light-theme {
     --accent-orange-rgb: 217 119 6;
     --accent-purple-rgb: 147 51 234;
     --accent-red-rgb: 220 38 38;
-    --grid-minor: #e2e8f0;
-    --grid-major: #cbd5e1;
-    --vis-background-stripe: rgba(37, 99, 235, 0.08);
+    --grid-minor: #dbe3ec;
+    --grid-major: #aebdcd;
+    --vis-background-stripe: transparent;
     --item-card-bg: #ffffff;
     --item-card-border: #e2e8f0;
     --scrollbar-thumb: #cbd5e1;
@@ -425,6 +425,43 @@ body.light-theme .vis-item {
     color: #ffffff !important;
     box-shadow: 0 1px 3px rgba(15, 23, 42, 0.15);
 }
+
+/* Material-inspired 600/700 colors keep white item labels readable on the
+   neutral light canvas. The original category colors remain unchanged in the
+   dark theme. */
+body.light-theme .vis-item.cat-people,
+body.light-theme .vis-item.cat-people-graydon { background-color: #2563eb !important; border-color: #2563eb !important; }
+body.light-theme .vis-item.cat-people-david { background-color: #0284c7 !important; border-color: #0284c7 !important; }
+body.light-theme .vis-item.cat-people-dad { background-color: #4f46e5 !important; border-color: #4f46e5 !important; }
+body.light-theme .vis-item.cat-people-mom { background-color: #0d9488 !important; border-color: #0d9488 !important; }
+body.light-theme .vis-item.cat-people-heather { background-color: #4f46e5 !important; border-color: #4f46e5 !important; }
+body.light-theme .vis-item.cat-people-susannah { background-color: #7c3aed !important; border-color: #7c3aed !important; }
+body.light-theme .vis-item.cat-people-frances { background-color: #db2777 !important; border-color: #db2777 !important; }
+body.light-theme .vis-item.cat-people-rissa { background-color: #d97706 !important; border-color: #d97706 !important; }
+body.light-theme .vis-item.cat-people-other-family { background-color: #0891b2 !important; border-color: #0891b2 !important; }
+body.light-theme .vis-item.cat-people-partners { background-color: #dc2626 !important; border-color: #dc2626 !important; }
+body.light-theme .vis-item.cat-people-friends { background-color: #65a30d !important; border-color: #65a30d !important; }
+body.light-theme .vis-item.cat-people-pets { background-color: #ca8a04 !important; border-color: #ca8a04 !important; }
+body.light-theme .vis-item.cat-life,
+body.light-theme .vis-item.cat-life-home { background-color: #15803d !important; border-color: #15803d !important; }
+body.light-theme .vis-item.cat-life-travel { background-color: #0f766e !important; border-color: #0f766e !important; }
+body.light-theme .vis-item.cat-life-school { background-color: #047857 !important; border-color: #047857 !important; }
+body.light-theme .vis-item.cat-life-work { background-color: #166534 !important; border-color: #166534 !important; }
+body.light-theme .vis-item.cat-activities,
+body.light-theme .vis-item.cat-act-projects { background-color: #d97706 !important; border-color: #d97706 !important; }
+body.light-theme .vis-item.cat-act-athletics { background-color: #ea580c !important; border-color: #ea580c !important; }
+body.light-theme .vis-item.cat-act-theatre { background-color: #be123c !important; border-color: #be123c !important; }
+body.light-theme .vis-item.cat-act-movies { background-color: #7e22ce !important; border-color: #7e22ce !important; }
+body.light-theme .vis-item.cat-act-music { background-color: #be185d !important; border-color: #be185d !important; }
+body.light-theme .vis-item.cat-act-computers { background-color: #0891b2 !important; border-color: #0891b2 !important; }
+body.light-theme .vis-item.cat-world-news { background-color: #b91c1c !important; border-color: #b91c1c !important; }
+body.light-theme .vis-item.cat-other { background-color: #6d28d9 !important; border-color: #6d28d9 !important; }
+
+body.light-theme .vis-item.vis-dot.marker-a8b7ff { border-color: #4f46e5; }
+body.light-theme .vis-item.vis-dot.marker-c084fc { border-color: #7c3aed; }
+body.light-theme .vis-item.vis-dot.marker-f59e0b { border-color: #d97706; }
+body.light-theme .vis-item.vis-dot.marker-84cc16 { border-color: #65a30d; }
+body.light-theme .vis-item.vis-dot.marker-eab308 { border-color: #ca8a04; }
 
 body.light-theme .vis-item.vis-selected {
     box-shadow: 0 0 0 2px var(--accent-blue), 0 4px 12px rgba(15, 23, 42, 0.25) !important;
