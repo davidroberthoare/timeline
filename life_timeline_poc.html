@@ -13,17 +13,17 @@
             theme: {
                 extend: {
                     colors: {
-                        darkBg: '#12141c',
-                        darkPanel: '#1a1d27',
-                        darkPanelHeader: '#161822',
-                        darkBorder: '#282c3f',
-                        accentBlue: '#4f8cff',
-                        accentTeal: '#2fbf8f',
-                        accentOrange: '#f5a623',
-                        accentPurple: '#9b51e0',
-                        accentRed: '#eb5757',
-                        textPrimary: '#e2e8f0',
-                        textMuted: '#8a94a6'
+                        darkBg: 'rgb(var(--bg-rgb) / <alpha-value>)',
+                        darkPanel: 'rgb(var(--panel-rgb) / <alpha-value>)',
+                        darkPanelHeader: 'rgb(var(--panel-header-rgb) / <alpha-value>)',
+                        darkBorder: 'rgb(var(--border-rgb) / <alpha-value>)',
+                        accentBlue: 'rgb(var(--accent-blue-rgb) / <alpha-value>)',
+                        accentTeal: 'rgb(var(--accent-teal-rgb) / <alpha-value>)',
+                        accentOrange: 'rgb(var(--accent-orange-rgb) / <alpha-value>)',
+                        accentPurple: 'rgb(var(--accent-purple-rgb) / <alpha-value>)',
+                        accentRed: 'rgb(var(--accent-red-rgb) / <alpha-value>)',
+                        textPrimary: 'rgb(var(--text-primary-rgb) / <alpha-value>)',
+                        textMuted: 'rgb(var(--text-muted-rgb) / <alpha-value>)'
                     }
                 }
             }
@@ -39,16 +39,34 @@
 
     <style>
         :root {
-            --bg-color: #12141c;
-            --panel-bg: #1a1d27;
-            --panel-border: #282c3f;
-            --text-primary: #e2e8f0;
-            --text-muted: #8a94a6;
-            --accent-blue: #4f8cff;
-            --accent-teal: #2fbf8f;
-            --accent-orange: #f5a623;
-            --accent-purple: #9b51e0;
-            --accent-red: #eb5757;
+            --bg-rgb: 18 20 28;
+            --panel-rgb: 26 29 39;
+            --panel-header-rgb: 22 24 34;
+            --border-rgb: 40 44 63;
+            --text-primary-rgb: 226 232 240;
+            --text-muted-rgb: 138 148 166;
+            --accent-blue-rgb: 79 140 255;
+            --accent-teal-rgb: 47 191 143;
+            --accent-orange-rgb: 245 166 35;
+            --accent-purple-rgb: 155 81 224;
+            --accent-red-rgb: 235 87 87;
+            --bg-color: rgb(var(--bg-rgb));
+            --panel-bg: rgb(var(--panel-rgb));
+            --panel-header: rgb(var(--panel-header-rgb));
+            --panel-border: rgb(var(--border-rgb));
+            --text-primary: rgb(var(--text-primary-rgb));
+            --text-muted: rgb(var(--text-muted-rgb));
+            --accent-blue: rgb(var(--accent-blue-rgb));
+            --accent-teal: rgb(var(--accent-teal-rgb));
+            --accent-orange: rgb(var(--accent-orange-rgb));
+            --accent-purple: rgb(var(--accent-purple-rgb));
+            --accent-red: rgb(var(--accent-red-rgb));
+            --grid-minor: #1f2333;
+            --grid-major: #2b3046;
+            --item-card-bg: #1e2230;
+            --item-card-border: #33384f;
+            --scrollbar-thumb: #282c3f;
+            --scrollbar-thumb-hover: #3b425e;
         }
 
         body {
@@ -67,10 +85,10 @@
             border-color: var(--panel-border) !important;
         }
         .vis-time-axis .vis-grid.vis-minor {
-            border-color: #1f2333 !important;
+            border-color: var(--grid-minor) !important;
         }
         .vis-time-axis .vis-grid.vis-major {
-            border-color: #2b3046 !important;
+            border-color: var(--grid-major) !important;
         }
         .vis-time-axis .vis-text {
             color: var(--text-muted) !important;
@@ -106,28 +124,28 @@
 
         /* Category Color Mappings */
         .vis-item.cat-family-maternal {
-            background-color: rgba(47, 191, 143, 0.85) !important;
-            border-color: #2fbf8f !important;
+            background-color: rgb(var(--accent-teal-rgb) / 0.85) !important;
+            border-color: var(--accent-teal) !important;
         }
         .vis-item.cat-family-paternal {
-            background-color: rgba(79, 140, 255, 0.85) !important;
-            border-color: #4f8cff !important;
+            background-color: rgb(var(--accent-blue-rgb) / 0.85) !important;
+            border-color: var(--accent-blue) !important;
         }
         .vis-item.cat-career-tech {
-            background-color: rgba(79, 140, 255, 0.85) !important;
-            border-color: #4f8cff !important;
+            background-color: rgb(var(--accent-blue-rgb) / 0.85) !important;
+            border-color: var(--accent-blue) !important;
         }
         .vis-item.cat-career-creative {
-            background-color: rgba(245, 166, 35, 0.85) !important;
-            border-color: #f5a623 !important;
+            background-color: rgb(var(--accent-orange-rgb) / 0.85) !important;
+            border-color: var(--accent-orange) !important;
         }
         .vis-item.cat-hobbies {
-            background-color: rgba(155, 81, 224, 0.85) !important;
-            border-color: #9b51e0 !important;
+            background-color: rgb(var(--accent-purple-rgb) / 0.85) !important;
+            border-color: var(--accent-purple) !important;
         }
         .vis-item.cat-milestone {
-            background-color: rgba(235, 87, 87, 0.85) !important;
-            border-color: #eb5757 !important;
+            background-color: rgb(var(--accent-red-rgb) / 0.85) !important;
+            border-color: var(--accent-red) !important;
         }
 
         /* Memory Point Markers */
@@ -158,10 +176,15 @@
             background-color: var(--marker-color, #4f8cff);
         }
 
+        .memory-marker.marker-blue { --marker-color: var(--accent-blue); }
+        .memory-marker.marker-teal { --marker-color: var(--accent-teal); }
+        .memory-marker.marker-orange { --marker-color: var(--accent-orange); }
+        .memory-marker.marker-purple { --marker-color: var(--accent-purple); }
+
         /* Thumbnail Attached Card Style */
         .timeline-photo-card {
-            background: #1e2230;
-            border: 1px solid #33384f;
+            background: var(--item-card-bg);
+            border: 1px solid var(--item-card-border);
             border-radius: 8px;
             overflow: hidden;
             width: 110px;
@@ -177,7 +200,7 @@
             padding: 4px 6px;
             font-size: 10px;
             line-height: 1.2;
-            white-color: #e2e8f0;
+            color: var(--text-primary);
             text-align: center;
             white-space: nowrap;
             overflow: hidden;
@@ -190,14 +213,14 @@
             height: 6px;
         }
         ::-webkit-scrollbar-track {
-            background: #12141c;
+            background: var(--bg-color);
         }
         ::-webkit-scrollbar-thumb {
-            background: #282c3f;
+            background: var(--scrollbar-thumb);
             border-radius: 3px;
         }
         ::-webkit-scrollbar-thumb:hover {
-            background: #3b425e;
+            background: var(--scrollbar-thumb-hover);
         }
 
         /* Custom Tooltip */
@@ -212,14 +235,98 @@
             z-index: 9999 !important;
         }
 
+        .tooltip-preview {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .tooltip-thumbnail {
+            width: 72px;
+            height: 40px;
+            object-fit: cover;
+        }
+
         /* Tree view style adjustments */
         .tree-item-hover:hover {
             background-color: rgba(255,255,255,0.05);
         }
         .tree-node-selected {
-            background-color: rgba(79, 140, 255, 0.15) !important;
-            border-left: 3px solid #4f8cff;
+            background-color: rgb(var(--accent-blue-rgb) / 0.15) !important;
+            border-left: 3px solid var(--accent-blue);
         }
+
+        .category-color-dot.cat-color-family,
+        .category-color-dot.cat-color-family-paternal,
+        .category-color-dot.cat-color-career,
+        .category-color-dot.cat-color-career-tech {
+            background-color: var(--accent-blue);
+        }
+        .category-color-dot.cat-color-family-maternal,
+        .category-color-dot.cat-color-generations,
+        .category-color-dot.cat-color-career-creative {
+            background-color: var(--accent-teal);
+        }
+        .category-color-dot.cat-color-reto {
+            background-color: var(--accent-orange);
+        }
+        .category-color-dot.cat-color-hobbies {
+            background-color: var(--accent-purple);
+        }
+        .category-color-dot.cat-color-enwel {
+            background-color: #e06c75;
+        }
+        .category-color-dot.cat-color-powers {
+            background-color: #61afef;
+        }
+        .category-color-dot.cat-color-beta {
+            background-color: #abb2bf;
+        }
+        .category-color-dot.cat-color-sub-hobbies-1 {
+            background-color: #c678dd;
+        }
+        .category-color-dot.cat-color-sub-hobbies-2 {
+            background-color: #98c379;
+        }
+
+        .detail-category-badge.cat-color-family,
+        .detail-category-badge.cat-color-family-paternal,
+        .detail-category-badge.cat-color-career,
+        .detail-category-badge.cat-color-career-tech {
+            background-color: var(--accent-blue);
+        }
+        .detail-category-badge.cat-color-family-maternal,
+        .detail-category-badge.cat-color-generations,
+        .detail-category-badge.cat-color-career-creative {
+            background-color: var(--accent-teal);
+        }
+        .detail-category-badge.cat-color-reto {
+            background-color: var(--accent-orange);
+        }
+        .detail-category-badge.cat-color-hobbies {
+            background-color: var(--accent-purple);
+        }
+        .detail-category-badge.cat-color-enwel {
+            background-color: #e06c75;
+        }
+        .detail-category-badge.cat-color-powers {
+            background-color: #61afef;
+        }
+        .detail-category-badge.cat-color-beta {
+            background-color: #abb2bf;
+        }
+        .detail-category-badge.cat-color-sub-hobbies-1 {
+            background-color: #c678dd;
+        }
+        .detail-category-badge.cat-color-sub-hobbies-2 {
+            background-color: #98c379;
+        }
+
+        .tree-depth-0 { padding-left: 6px; }
+        .tree-depth-1 { padding-left: 18px; }
+        .tree-depth-2 { padding-left: 30px; }
+        .tree-depth-3 { padding-left: 42px; }
+        .tree-depth-4 { padding-left: 54px; }
     </style>
 </head>
 <body class="h-screen w-screen flex flex-col antialiased selection:bg-accentBlue selection:text-white">
@@ -683,6 +790,37 @@
         let activeCategoryVisibility = {};
         let expandedTreeNodes = new Set(['family', 'family-maternal', 'career', 'career-creative', 'hobbies']);
 
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, character => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[character]));
+        }
+
+        function classToken(value) {
+            return String(value).replace(/[^a-zA-Z0-9_-]/g, '-');
+        }
+
+        function dateOnly(value) {
+            const date = value instanceof Date ? value : new Date(value);
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${date.getFullYear()}-${month}-${day}`;
+        }
+
+        function markerColorClass(color) {
+            const classes = {
+                '#4f8cff': 'marker-blue',
+                '#2fbf8f': 'marker-teal',
+                '#f5a623': 'marker-orange',
+                '#9b51e0': 'marker-purple'
+            };
+            return classes[String(color || '#4f8cff').toLowerCase()] || 'marker-blue';
+        }
+
         // Load data from LocalStorage if exists
         function loadData() {
             const saved = localStorage.getItem('memento_timeline_poc_data');
@@ -737,7 +875,6 @@
             function buildNodeHTML(cat, depth = 0) {
                 const children = appData.categories.filter(c => c.parent_id === cat.id);
                 const hasChildren = children.length > 0;
-                const paddingLeft = depth * 12 + 6;
                 const isChecked = activeCategoryVisibility[cat.id] !== false;
                 const itemCount = getCategoryItemCount(cat.id);
                 const isExpanded = expandedTreeNodes.has(cat.id) || query.length > 0;
@@ -756,7 +893,7 @@
 
                 let childrenHTML = '';
                 if (hasChildren) {
-                    childrenHTML = `<div class="node-children ${isExpanded ? '' : 'hidden'} space-y-0.5 ml-1 border-l border-darkBorder/60 pl-1" id="children-${cat.id}">
+                    childrenHTML = `<div class="node-children ${isExpanded ? '' : 'hidden'} space-y-0.5 ml-1 border-l border-darkBorder/60 pl-1" id="children-${escapeHtml(cat.id)}">
                         ${children.map(child => buildNodeHTML(child, depth + 1)).join('')}
                     </div>`;
                 }
@@ -765,22 +902,21 @@
 
                 return `
                     <div class="tree-node text-xs">
-                        <div class="flex items-center justify-between py-1.5 px-2 rounded-lg tree-item-hover transition cursor-pointer ${isSelected ? 'tree-node-selected' : ''}" 
-                             style="padding-left: ${paddingLeft}px" 
-                             data-cat-id="${cat.id}">
+                        <div class="tree-depth-${depth} flex items-center justify-between py-1.5 px-2 rounded-lg tree-item-hover transition cursor-pointer ${isSelected ? 'tree-node-selected' : ''}"
+                             data-cat-id="${escapeHtml(cat.id)}">
                             <div class="flex items-center space-x-2 truncate min-w-0 flex-1">
                                 ${hasChildren ? 
                                     `<i class="fa-solid fa-chevron-right text-[10px] text-textMuted transition-transform duration-150 tree-toggle ${isExpanded ? 'rotate-90' : ''}" data-cat-id="${cat.id}"></i>` : 
                                     `<span class="w-2.5"></span>`
                                 }
                                 <i class="fa-regular ${folderIcon} text-xs"></i>
-                                <span class="text-textPrimary font-medium truncate">${cat.label}</span>
+                                <span class="text-textPrimary font-medium truncate">${escapeHtml(cat.label)}</span>
                                 ${itemCount > 0 ? `<span class="text-[10px] px-1.5 py-0.2 rounded-full bg-darkBg text-textMuted border border-darkBorder">${itemCount}</span>` : ''}
                             </div>
-                            <div class="flex items-center space-x-2 shrink-0 ml-2" onclick="event.stopPropagation()">
-                                <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${cat.color}"></span>
+                            <div class="flex items-center space-x-2 shrink-0 ml-2">
+                                <span class="w-2.5 h-2.5 rounded-full category-color-dot cat-color-${classToken(cat.id)}"></span>
                                 <input type="checkbox" class="cat-checkbox rounded border-darkBorder bg-darkBg text-accentBlue focus:ring-0 cursor-pointer" 
-                                    data-cat-id="${cat.id}" ${isChecked ? 'checked' : ''}>
+                                    data-cat-id="${escapeHtml(cat.id)}" ${isChecked ? 'checked' : ''}>
                             </div>
                         </div>
                         ${childrenHTML}
@@ -822,6 +958,7 @@
             });
 
             container.querySelectorAll('.cat-checkbox').forEach(chk => {
+                chk.addEventListener('click', (e) => e.stopPropagation());
                 chk.addEventListener('change', (e) => {
                     const catId = chk.getAttribute('data-cat-id');
                     const checked = chk.checked;
@@ -885,7 +1022,7 @@
                 timelineGroups.update(updatedGroups);
             }
 
-            // Also filter items directly for precise visibility control
+                // Keep item filtering for lanes containing items from multiple categories.
             if (timelineItems) {
                 const updatedItems = appData.items.map(item => {
                     const isVisible = activeCategoryVisibility[item.category_id] !== false;
@@ -924,10 +1061,10 @@
             timelineItems = new vis.DataSet(processedItems);
 
             const options = {
-                darkTheme: true,
                 orientation: 'top',
                 height: '100%',
                 stack: true,
+                multiselect: true,
                 editable: {
                     updateTime: true,
                     updateGroup: false,
@@ -942,7 +1079,8 @@
                 },
                 tooltip: {
                     followMouse: true,
-                    overflowMethod: 'cap'
+                    overflowMethod: 'cap',
+                    template: tooltipTemplate
                 },
                 start: '2094-07-28',
                 end: '2094-08-30'
@@ -963,8 +1101,8 @@
             timeline.on('itemchanged', function (item) {
                 const existing = appData.items.find(i => i.id === item.id);
                 if (existing) {
-                    existing.start = item.start.toISOString().split('T')[0];
-                    if (item.end) existing.end = item.end.toISOString().split('T')[0];
+                    existing.start = dateOnly(item.start);
+                    if (item.end) existing.end = dateOnly(item.end);
                     saveData();
                     if (selectedItemId === item.id) {
                         populateDetailPanel(selectedItemId);
@@ -979,14 +1117,12 @@
             // Render memory point markers
             if (item.isMemoryMarker || item.type === 'point') {
                 copy.template = function (itemData) {
-                    const color = itemData.color || '#4f8cff';
                     return `
-                        <div class="memory-marker" style="--marker-color: ${color}">
+                        <div class="memory-marker ${markerColorClass(itemData.color)}">
                             <div class="memory-marker-dot"></div>
                         </div>
                     `;
                 };
-                copy.title = `Memory Marker: ${item.start}`;
                 return copy;
             }
 
@@ -995,15 +1131,27 @@
                 copy.template = function (itemData) {
                     return `
                         <div class="timeline-photo-card">
-                            <img src="${itemData.media[0]}" alt="Photo">
-                            <div class="title">${itemData.content}</div>
+                            <img src="${escapeHtml(itemData.media[0])}" alt="Photo">
+                            <div class="title">${escapeHtml(itemData.content)}</div>
                         </div>
                     `;
                 };
             }
 
-            copy.title = `<strong>${item.content}</strong><br>${item.start} ${item.end ? 'to ' + item.end : ''}`;
             return copy;
+        }
+
+        function tooltipTemplate(itemData) {
+            const title = escapeHtml(itemData.content || 'Memory Marker');
+            if (itemData.isMemoryMarker || itemData.type === 'point') {
+                return `<strong>${title}</strong><br>${escapeHtml(itemData.start)}`;
+            }
+
+            const thumbnail = itemData.media && itemData.media.length > 0
+                ? `<img class="tooltip-thumbnail" src="${escapeHtml(itemData.media[0])}" alt="">`
+                : '';
+            const dates = `${escapeHtml(itemData.start)}${itemData.end ? ` to ${escapeHtml(itemData.end)}` : ''}`;
+            return `<div class="tooltip-preview">${thumbnail}<span><strong>${title}</strong><br>${dates}</span></div>`;
         }
 
         function populateDetailPanel(itemId) {
@@ -1021,10 +1169,10 @@
             const badge = document.getElementById('detailBadgeCategory');
             if (cat) {
                 badge.innerText = cat.label;
-                badge.style.backgroundColor = cat.color;
+                badge.className = `detail-category-badge text-[10px] font-bold px-2 py-0.5 rounded-full text-white uppercase tracking-wider cat-color-${classToken(cat.id)}`;
             } else {
                 badge.innerText = 'General';
-                badge.style.backgroundColor = '#4f8cff';
+                badge.className = 'detail-category-badge text-[10px] font-bold px-2 py-0.5 rounded-full bg-accentBlue text-white uppercase tracking-wider';
             }
 
             // Hero image preview
@@ -1058,7 +1206,7 @@
                 chip.className = "flex items-center space-x-1.5 bg-accentBlue/20 border border-accentBlue/40 text-accentBlue px-2.5 py-1 rounded-full text-xs";
                 chip.innerHTML = `
                     <i class="fa-solid fa-link text-[10px]"></i>
-                    <span><strong>${anc.relation}</strong> "${targetLabel}"</span>
+                    <span><strong>${escapeHtml(anc.relation)}</strong> "${escapeHtml(targetLabel)}"</span>
                     <button class="ml-1 text-textMuted hover:text-white btn-remove-chip" data-index="${idx}">
                         <i class="fa-solid fa-xmark"></i>
                     </button>
