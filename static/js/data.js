@@ -1,4 +1,22 @@
-// Default Mockup JSON Data Structure
+// ---------------------------------------------------------------------------
+// Bundled demo dataset (INITIAL_DATA)
+// ---------------------------------------------------------------------------
+// This is the seed data copied into localStorage on first load (see
+// loadData()/resetLocalData() in app.js). It mirrors the shape that a future
+// Django/API backend should serve:
+//   categories: hierarchical folder structure shown in the left tree.
+//       { id, label, color, parent_id, icon }
+//   groups:     vis-timeline swim-lanes (one or more per category).
+//       { id, content, category_id }
+//   items:      timeline events. Two types:
+//       - "range":  { id, group, type:"range", start, end, content, category_id,
+//                     className, location, description, media[], hasThumbnail,
+//                     relative_anchors[] }
+//       - "point":  memory markers. { id, group, type:"point", start, content,
+//                     category_id, isMemoryMarker, color }
+//   relative_anchors on an item reference another item by id with a relation
+//   ("before"|"after"|"same_time_as") and a day offset.
+// ---------------------------------------------------------------------------
 const INITIAL_DATA = {
     categories: [
         { id: "family", label: "Family", color: "#4f8cff", parent_id: null, icon: "fa-folder" },

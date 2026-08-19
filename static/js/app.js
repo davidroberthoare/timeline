@@ -1,3 +1,22 @@
+// ---------------------------------------------------------------------------
+// Timeline POC application logic
+// ---------------------------------------------------------------------------
+// State is held in-memory in `appData` and mirrored to localStorage under
+// STORAGE_KEY. All mutations flow through saveData() (create/update/delete),
+// plus render/refresh calls to keep the category tree, timeline, and detail
+// panel in sync. This layer is the seam that a future Django/API backend will
+// replace: fetch() calls to read/write items, categories, groups, people,
+// media, tags, and relative anchors.
+//
+// Global state:
+//   appData                 - the full data set { categories, groups, items }
+//   timeline                - the vis.Timeline instance
+//   timelineGroups/Items    - vis.DataSet wrappers for the timeline
+//   selectedItemId          - id of the item shown in the detail panel
+//   selectedCategoryId      - currently selected tree category
+//   activeCategoryVisibility- map of categoryId -> boolean (tree checkboxes)
+//   expandedTreeNodes       - Set of expanded category ids
+// ---------------------------------------------------------------------------
 let appData = null;
 let timeline = null;
 let timelineGroups = null;
@@ -6,6 +25,9 @@ let selectedItemId = null;
 let selectedCategoryId = null;
 let activeCategoryVisibility = {};
 let expandedTreeNodes = new Set(['family', 'family-maternal', 'career', 'career-creative', 'hobbies']);
+
+const STORAGE_KEY = 'memento_timeline_poc_data';
+const DEFAULT_START_DATE = '2094-08-10';
 
 function escapeHtml(value) {
     return String(value ?? '').replace(/[&<>"']/g, character => ({
@@ -38,18 +60,47 @@ function markerColorClass(color) {
     return classes[String(color || '#4f8cff').toLowerCase()] || 'marker-blue';
 }
 
-// Load data from LocalStorage if exists
+function cloneInitialData() {
+    return JSON.parse(JSON.stringify(INITIAL_DATA));
+}
+
+function isDataSet(value) {
+    return value && Array.isArray(value.categories) && Array.isArray(value.groups) && Array.isArray(value.items);
+}
+
+function categoryClassName(categoryId) {
+    return `cat-${classToken(categoryId)}`;
+}
+
+function nextRecordId(prefix, records) {
+    let index = 1;
+    while (records.some(record => record.id === `${prefix}${index}`)) {
+        index += 1;
+    }
+    return `${prefix}${index}`;
+}
+
+function addDays(value, days) {
+    const date = new Date(`${value}T00:00:00`);
+    date.setDate(date.getDate() + days);
+    return dateOnly(date);
+}
+
+// Seed browser storage from the bundled dataset on first load.
 function loadData() {
-    const saved = localStorage.getItem('memento_timeline_poc_data');
+    const saved = localStorage.getItem(STORAGE_KEY);
+    let parsed = null;
+
     if (saved) {
         try {
-            appData = JSON.parse(saved);
+            parsed = JSON.parse(saved);
         } catch(e) {
-            appData = JSON.parse(JSON.stringify(INITIAL_DATA));
+            parsed = null;
         }
-    } else {
-        appData = JSON.parse(JSON.stringify(INITIAL_DATA));
     }
+
+    appData = isDataSet(parsed) ? parsed : cloneInitialData();
+    if (!isDataSet(parsed)) saveData();
 
     // Initialize all categories as visible
     appData.categories.forEach(c => {
@@ -60,7 +111,13 @@ function loadData() {
 }
 
 function saveData() {
-    localStorage.setItem('memento_timeline_poc_data', JSON.stringify(appData));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+}
+
+function resetLocalData() {
+    if (!window.confirm('Reset all local timeline data to the demo dataset?')) return;
+    localStorage.removeItem(STORAGE_KEY);
+    window.location.reload();
 }
 
 // Count items belonging to a category or any of its subcategories
@@ -80,6 +137,17 @@ function getDescendantCategoryIds(pId) {
     return list;
 }
 
+// Renders the category tree into #categoryTreeContainer. Each generated node
+// row carries the following interactive controls (all functional):
+//   .tree-item-hover   - clicking the row selects the category (selectedCategoryId),
+//                        toggles its expanded state, re-renders the tree, and
+//                        highlights the category's items (highlightCategoryItems).
+//   .tree-toggle       - the chevron icon expands/collapses the node's children
+//                        without selecting it.
+//   .cat-checkbox      - toggles visibility of the category and its descendants
+//                        (toggleCategoryVisibility -> updateTimelineGroupVisibility).
+// The rendered tree is recreated on every render; listeners are attached after
+// innerHTML is set below.
 function renderCategoryTree(filterQuery = '') {
     const container = document.getElementById('categoryTreeContainer');
     container.innerHTML = '';
@@ -306,6 +374,8 @@ function initTimeline() {
     timeline = new vis.Timeline(container, timelineItems, timelineGroups, options);
 
     // Handle Selection Event -> Populate Right Panel
+    // Clicking a timeline item selects it, populates the detail panel, and opens
+    // the right panel. Functional.
     timeline.on('select', function (properties) {
         if (properties.items.length > 0) {
             selectedItemId = properties.items[0];
@@ -315,6 +385,8 @@ function initTimeline() {
     });
 
     // Handle Drag/Drop update
+    // Dragging/resizing a timeline item updates its start/end dates in appData
+    // and persists to localStorage. Functional.
     timeline.on('itemchanged', function (item) {
         const existing = appData.items.find(i => i.id === item.id);
         if (existing) {
@@ -328,6 +400,10 @@ function initTimeline() {
     });
 }
 
+// Builds the vis-timeline item object (with a rendering template) for a source
+// item. Point/memory markers render as a ringed .memory-marker dot; range items
+// with a thumbnail render as a .timeline-photo-card. These rendered items are
+// the interactive timeline blocks described above.
 function prepareTimelineItem(item) {
     const copy = { ...item };
 
@@ -371,15 +447,35 @@ function tooltipTemplate(itemData) {
     return `<div class="tooltip-preview">${thumbnail}<span><strong>${title}</strong><br>${dates}</span></div>`;
 }
 
+function populateCategorySelect(select, selectedId = '') {
+    select.innerHTML = appData.categories.map(category => `
+        <option value="${escapeHtml(category.id)}" ${category.id === selectedId ? 'selected' : ''}>
+            ${escapeHtml(category.label)}
+        </option>
+    `).join('');
+}
+
+function populateGroupSelect(select, selectedId = '') {
+    select.innerHTML = appData.groups.map(group => `
+        <option value="${escapeHtml(group.id)}" ${group.id === selectedId ? 'selected' : ''}>
+            ${escapeHtml(group.content)}
+        </option>
+    `).join('');
+}
+
 function populateDetailPanel(itemId) {
     const item = appData.items.find(i => i.id === itemId);
     if (!item) return;
 
     document.getElementById('detailTitle').value = item.content || '';
+    populateCategorySelect(document.getElementById('detailCategory'), item.category_id);
     document.getElementById('detailStartDate').value = item.start ? item.start.split('T')[0] : '';
+    document.getElementById('detailEndDate').value = item.end ? item.end.split('T')[0] : '';
     document.getElementById('detailTime').value = item.time || '12:00';
     document.getElementById('detailLocation').value = item.location || 'Not set';
     document.getElementById('detailDescription').value = item.description || '';
+
+    document.getElementById('detailEndDateField').classList.toggle('hidden', item.type === 'point');
 
     // Category badge
     const cat = appData.categories.find(c => c.id === item.category_id);
@@ -404,6 +500,10 @@ function populateDetailPanel(itemId) {
     renderRelativeAnchorChips(item);
 }
 
+// Renders the relative-date anchor chips for a selected item into
+// #relativeAnchorsContainer. Each chip (functional) shows the relation and the
+// referenced item's title, with an X button (.btn-remove-chip) that removes the
+// anchor and persists.
 function renderRelativeAnchorChips(item) {
     const container = document.getElementById('relativeAnchorsContainer');
     container.innerHTML = '';
@@ -441,6 +541,105 @@ function renderRelativeAnchorChips(item) {
     });
 }
 
+function updateNewItemTypeFields() {
+    const isPoint = document.getElementById('newItemType').value === 'point';
+    document.getElementById('newItemEndField').classList.toggle('hidden', isPoint);
+}
+
+function openNewItemModal() {
+    const defaultCategory = appData.categories.find(category => category.id === selectedCategoryId) || appData.categories[0];
+    const defaultGroup = appData.groups.find(group => group.category_id === defaultCategory?.id) || appData.groups[0];
+    const startDate = appData.items.find(item => item.type === 'range')?.start || DEFAULT_START_DATE;
+
+    document.getElementById('newItemType').value = 'range';
+    document.getElementById('newItemTitle').value = '';
+    document.getElementById('newItemStart').value = startDate;
+    document.getElementById('newItemEnd').value = addDays(startDate, 7);
+    document.getElementById('newItemDescription').value = '';
+    populateCategorySelect(document.getElementById('newItemCategory'), defaultCategory?.id);
+    populateGroupSelect(document.getElementById('newItemGroup'), defaultGroup?.id);
+    updateNewItemTypeFields();
+    document.getElementById('itemModal').classList.remove('hidden');
+}
+
+function addItemToTimeline(item) {
+    appData.items.push(item);
+    timelineItems.add(prepareTimelineItem(item));
+    saveData();
+    renderCategoryTree(document.getElementById('categorySearchInput').value);
+    updateTimelineGroupVisibility();
+    updateActiveFiltersCounter();
+    selectedItemId = item.id;
+    populateDetailPanel(item.id);
+    openRightPanel();
+    timeline.setSelection([item.id]);
+}
+
+function createNewItem() {
+    const type = document.getElementById('newItemType').value;
+    const title = document.getElementById('newItemTitle').value.trim() || (type === 'point' ? 'Memory Marker' : 'New life event');
+    const start = document.getElementById('newItemStart').value;
+    const end = document.getElementById('newItemEnd').value || start;
+    const categoryId = document.getElementById('newItemCategory').value;
+    const groupId = document.getElementById('newItemGroup').value;
+    const category = appData.categories.find(item => item.id === categoryId);
+
+    if (!start) {
+        window.alert('Choose a start date before creating the item.');
+        return;
+    }
+    if (type === 'range' && end < start) {
+        window.alert('The end date must be on or after the start date.');
+        return;
+    }
+
+    const item = {
+        id: nextRecordId(type === 'point' ? 'm' : 'i', appData.items),
+        group: groupId,
+        type,
+        start,
+        content: title,
+        category_id: categoryId,
+        className: categoryClassName(categoryId),
+        location: '',
+        description: document.getElementById('newItemDescription').value.trim(),
+        media: [],
+        relative_anchors: []
+    };
+
+    if (type === 'range') {
+        item.end = end;
+        item.time = '12:00';
+    } else {
+        item.isMemoryMarker = true;
+        item.color = category?.color || '#4f8cff';
+    }
+
+    addItemToTimeline(item);
+    document.getElementById('itemModal').classList.add('hidden');
+}
+
+function duplicateSelectedItem() {
+    const source = appData.items.find(item => item.id === selectedItemId);
+    if (!source) return;
+
+    const copy = {
+        ...source,
+        id: nextRecordId(source.type === 'point' ? 'm' : 'i', appData.items),
+        content: `${source.content || 'Untitled item'} (Copy)`,
+        media: [...(source.media || [])],
+        relative_anchors: []
+    };
+    if (copy.type === 'range' && copy.end) {
+        copy.start = addDays(source.start, 1);
+        copy.end = addDays(source.end, 1);
+    } else {
+        copy.start = addDays(source.start, 1);
+    }
+
+    addItemToTimeline(copy);
+}
+
 function setupFormHandlers() {
     // Save item changes
     document.getElementById('btnSaveItem').addEventListener('click', () => {
@@ -448,15 +647,33 @@ function setupFormHandlers() {
 
         const item = appData.items.find(i => i.id === selectedItemId);
         if (item) {
+            const start = document.getElementById('detailStartDate').value;
+            const end = document.getElementById('detailEndDate').value || start;
+            if (!start || (item.type === 'range' && end < start)) {
+                window.alert('Enter a valid date range before saving.');
+                return;
+            }
+
             item.content = document.getElementById('detailTitle').value;
-            item.start = document.getElementById('detailStartDate').value;
+            item.category_id = document.getElementById('detailCategory').value;
+            item.className = categoryClassName(item.category_id);
+            item.start = start;
+            if (item.type === 'range') {
+                item.end = end;
+            }
             item.time = document.getElementById('detailTime').value;
             item.location = document.getElementById('detailLocation').value;
             item.description = document.getElementById('detailDescription').value;
 
+            const category = appData.categories.find(i => i.id === item.category_id);
+            if (item.type === 'point' && category) item.color = category.color;
+
             // Re-render in timeline
             timelineItems.update(prepareTimelineItem(item));
             saveData();
+            renderCategoryTree(document.getElementById('categorySearchInput').value);
+            updateActiveFiltersCounter();
+            populateDetailPanel(item.id);
 
             // Temporary visual feedback
             const btn = document.getElementById('btnSaveItem');
@@ -473,11 +690,28 @@ function setupFormHandlers() {
     // Delete Item
     document.getElementById('btnDeleteItem').addEventListener('click', () => {
         if (!selectedItemId) return;
+        const deletedItemId = selectedItemId;
         appData.items = appData.items.filter(i => i.id !== selectedItemId);
-        timelineItems.remove(selectedItemId);
+        appData.items.forEach(item => {
+            item.relative_anchors = (item.relative_anchors || []).filter(anchor => anchor.anchor_item_id !== deletedItemId);
+        });
+        timelineItems.remove(deletedItemId);
         saveData();
+        selectedItemId = null;
+        renderCategoryTree(document.getElementById('categorySearchInput').value);
+        updateActiveFiltersCounter();
+        timeline.setSelection([]);
         closeRightPanel();
     });
+
+    document.getElementById('btnNewItem').addEventListener('click', openNewItemModal);
+    document.getElementById('btnDuplicateItem').addEventListener('click', duplicateSelectedItem);
+
+    const itemModal = document.getElementById('itemModal');
+    document.getElementById('newItemType').addEventListener('change', updateNewItemTypeFields);
+    document.getElementById('btnCloseItemModal').addEventListener('click', () => itemModal.classList.add('hidden'));
+    document.getElementById('btnCancelNewItem').addEventListener('click', () => itemModal.classList.add('hidden'));
+    document.getElementById('btnCreateItem').addEventListener('click', createNewItem);
 
     // Add Relative Anchor Modal Logic
     const modal = document.getElementById('anchorModal');
@@ -533,6 +767,8 @@ function setupNavigationControls() {
     document.getElementById('btnCloseRightPanel').addEventListener('click', () => {
         closeRightPanel();
     });
+
+    document.getElementById('btnResetData').addEventListener('click', resetLocalData);
 
     // Date Navigation Buttons
     document.getElementById('btnPrevMonth').addEventListener('click', () => {
@@ -600,12 +836,195 @@ function closeRightPanel() {
     document.getElementById('rightPanel').classList.add('translate-x-full');
 }
 
+// ---------------------------------------------------------------------------
+// Toast notifications
+// ---------------------------------------------------------------------------
+// Lightweight, non-blocking feedback mechanism used across the UI. When the
+// app moves to a Django/API backend, notifications like "Saved", "Deleted",
+// and error/success messages should ideally be migrated to a proper toast
+// system, but for now this inline utility is sufficient.
+let toastTimer = null;
+
+function showToast(message, type = 'info') {
+    let container = document.getElementById('toastContainer');
+    if (!container) {
+        container = document.createElement('div');
+        container.id = 'toastContainer';
+        container.className = 'fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] flex flex-col items-center gap-2 pointer-events-none';
+        document.body.appendChild(container);
+    }
+
+    const colors = {
+        info: 'bg-darkPanel border-darkBorder text-textPrimary',
+        success: 'bg-darkPanel border-accentTeal/60 text-accentTeal',
+        error: 'bg-darkPanel border-accentRed/60 text-accentRed'
+    };
+
+    const toast = document.createElement('div');
+    toast.className = `px-4 py-2 rounded-lg border shadow-xl text-sm font-medium ${colors[type] || colors.info}`;
+    toast.textContent = message;
+    container.appendChild(toast);
+
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+        if (toast.parentNode) toast.remove();
+    }, 3000);
+}
+
+// ---------------------------------------------------------------------------
+// Stub functions for features that are not yet implemented
+// ---------------------------------------------------------------------------
+// These represent the intended behavior of UI elements that are currently
+// presentational only. Each shows a "not yet implemented" toast so the
+// interaction is clearly signposted. When the Django/API backend lands, these
+// stubs will be replaced with real implementations that call the API.
+
+// Top-right "Filter" icon (sliders). Intended to open a filter popover/drawer
+// for narrowing visible timeline items by category, tag, type, date range, or
+// contributor. Backend hook: GET/POST /api/filters (persisted filter presets).
+function openFilterMenu() {
+    showToast('Filter menu — not yet implemented');
+}
+
+// Top-right "Search" icon (magnifier). Intended to open a global search overlay
+// across items, people, categories, and media. Backend hook: GET /api/search?q=.
+function openSearchOverlay() {
+    showToast('Global search — not yet implemented');
+}
+
+// Top-right "Settings" icon (gear). Intended to open an app/account settings
+// drawer (profile, theme, notifications, data sync preferences).
+// Backend hook: GET/PATCH /api/user/settings.
+function openSettings() {
+    showToast('Settings — not yet implemented');
+}
+
+// Top-right avatar. Intended to open a user menu (profile, account, logout).
+// Backend hook: GET /api/user/me, POST /api/auth/logout.
+function openUserMenu() {
+    showToast('User profile menu — not yet implemented');
+}
+
+// Top-center date label chevron-down. Intended to open a calendar/date picker
+// for jumping the timeline window to a specific month/year.
+function openDatePicker() {
+    showToast('Date picker — not yet implemented');
+}
+
+// "Shared Timeline" badge. Intended to indicate/select the collaborative scope
+// and show who is currently viewing/contributing. Backend hook: websocket
+// presence (Django Channels) + GET /api/timelines.
+function openSharedTimelineInfo() {
+    showToast('Shared timeline info — not yet implemented');
+}
+
+// Left sidebar "Scope Selector" (timeline select). Intended to switch between
+// named timeline scopes (Primary Timeline, Family Archive, Career & Projects).
+// Backend hook: GET /api/timelines, GET /api/timelines/:id/items.
+function changeTimelineScope() {
+    showToast('Switch timeline scope — not yet implemented');
+}
+
+// Left sidebar second "Scope Selector" (lineage/contributor select). Intended
+// to switch between lineage views (e.g. JLShen Lineage vs All Contributors).
+// Backend hook: GET /api/lineages, GET /api/lineages/:id.
+function changeLineageScope() {
+    showToast('Switch lineage scope — not yet implemented');
+}
+
+// Media Library "..." overflow button. Intended to open a menu of bulk actions
+// on the current item's media (upload, reorder, remove). Backend hook:
+// POST /api/items/:id/media, DELETE /api/media/:id.
+function openMediaLibraryMenu() {
+    showToast('Media library actions — not yet implemented');
+}
+
+// Media Library photo thumbnail. Intended to open a full-size lightbox viewer.
+// Backend hook: GET /api/media/:id (original file).
+function openMediaPreview() {
+    showToast('Media preview — not yet implemented');
+}
+
+// Media Library video thumbnail (play icon). Intended to play the embedded
+// video in a lightbox/player. Backend hook: GET /api/media/:id (stream URL).
+function playMedia() {
+    showToast('Video playback — not yet implemented');
+}
+
+// Media Library "Audio note" tile. Intended to attach/play an audio note for
+// the item. Backend hook: POST /api/items/:id/media (audio), GET stream URL.
+function addAudioNote() {
+    showToast('Audio note — not yet implemented');
+}
+
+// "Related People" "+ Add" button. Intended to open a person-picker to attach
+// contributors to the item. Backend hook: GET /api/people, POST /api/items/:id/people.
+function addRelatedPerson() {
+    showToast('Add related person — not yet implemented');
+}
+
+// "Related People" individual chips. Intended to open the person's profile or
+// allow removal from the item. Backend hook: GET /api/people/:id, DELETE /api/items/:id/people/:personId.
+function openRelatedPerson() {
+    showToast('Open related person — not yet implemented');
+}
+
+// "Context Tags" chips. Intended to allow editing/removing tags on the item
+// (and possibly filtering by tag). Backend hook: GET/POST /api/items/:id/tags.
+function editContextTags() {
+    showToast('Edit context tags — not yet implemented');
+}
+
+// Setup wiring for all currently non-functional interactive elements. Each
+// handler is a stub that fires a "not yet implemented" toast. These are the
+// features to implement in the next (Django/API) stage.
+function setupStubHandlers() {
+    const wire = (selector, handler) => {
+        const element = document.querySelector(selector);
+        if (element) element.addEventListener('click', handler);
+    };
+
+    wire('[data-action="filter"]', openFilterMenu);
+    wire('[data-action="search"]', openSearchOverlay);
+    wire('[data-action="settings"]', openSettings);
+    wire('[data-action="user-menu"]', openUserMenu);
+    wire('[data-action="date-picker"]', openDatePicker);
+    wire('[data-action="shared-timeline"]', openSharedTimelineInfo);
+    wire('[data-action="timeline-scope"]', changeTimelineScope);
+    wire('[data-action="lineage-scope"]', changeLineageScope);
+    wire('[data-action="media-menu"]', openMediaLibraryMenu);
+    wire('[data-action="media-preview"]', openMediaPreview);
+    wire('[data-action="media-play"]', playMedia);
+    wire('[data-action="media-audio"]', addAudioNote);
+    wire('[data-action="add-person"]', addRelatedPerson);
+    wire('[data-action="related-person"]', openRelatedPerson);
+    wire('[data-action="edit-tags"]', editContextTags);
+
+    // Select inputs (use change event, not click)
+    const scopeSelects = document.querySelectorAll('select[data-action]');
+    scopeSelects.forEach(select => {
+        select.addEventListener('change', () => {
+            const action = select.getAttribute('data-action');
+            if (action === 'timeline-scope') changeTimelineScope();
+            if (action === 'lineage-scope') changeLineageScope();
+        });
+    });
+}
+
 window.onload = function() {
     loadData();
     renderCategoryTree();
     initTimeline();
     setupFormHandlers();
     setupNavigationControls();
+    setupStubHandlers();
+    const initialItem = appData.items.find(item => item.type !== 'point') || appData.items[0];
+    if (initialItem) {
+        selectedItemId = initialItem.id;
+        populateDetailPanel(initialItem.id);
+    } else {
+        populateCategorySelect(document.getElementById('detailCategory'), appData.categories[0]?.id);
+    }
     updateActiveFiltersCounter();
 
     // Initial view focus
